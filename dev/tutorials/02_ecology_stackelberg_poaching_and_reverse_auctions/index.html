@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Green-Security Stackelberg Deterrence and Truthful Reverse Conservation Auctions · SocioEcologicalGames.jl</title><meta name="title" content="Green-Security Stackelberg Deterrence and Truthful Reverse Conservation Auctions · SocioEcologicalGames.jl"/><meta property="og:title" content="Green-Security Stackelberg Deterrence and Truthful Reverse Conservation Auctions · SocioEcologicalGames.jl"/><meta property="twitter:title" content="Green-Security Stackelberg Deterrence and Truthful Reverse Conservation Auctions · SocioEcologicalGames.jl"/><meta name="description" content="Documentation for SocioEcologicalGames.jl."/><meta property="og:description" content="Documentation for SocioEcologicalGames.jl."/><meta property="twitter:description" content="Documentation for SocioEcologicalGames.jl."/><meta property="og:url" content="https://ecorecipes.github.io/SocioEcologicalGames.jl/tutorials/02_ecology_stackelberg_poaching_and_reverse_auctions/"/><meta property="twitter:url" content="https://ecorecipes.github.io/SocioEcologicalGames.jl/tutorials/02_ecology_stackelberg_poaching_and_reverse_auctions/"/><link rel="canonical" href="https://ecorecipes.github.io/SocioEcologicalGames.jl/tutorials/02_ecology_stackelberg_poaching_and_reverse_auctions/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">SocioEcologicalGames.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Case Studies</span><ul><li><a class="tocitem" href="../01_ecology_levhari_mirman_fish_war_and_ostrom_cpr/">The Great Fish War and Ostrom Common-Pool Resource Social-Norm Tipping</a></li><li class="is-active"><a class="tocitem" href>Green-Security Stackelberg Deterrence and Truthful Reverse Conservation Auctions</a><ul class="internal"><li><a class="tocitem" href="#About-this-case-study"><span>About this case study</span></a></li><li><a class="tocitem" href="#Part-1:-Green-security-Stackelberg-ranger-patrols"><span>Part 1: Green-security Stackelberg ranger patrols</span></a></li><li><a class="tocitem" href="#Part-2:-BushTender-inspired-reverse-conservation-auctions-(VCG-vs.-discriminatory)"><span>Part 2: BushTender-inspired reverse conservation auctions (VCG vs. discriminatory)</span></a></li></ul></li><li><a class="tocitem" href="../03_ecology_cooperative_cost_sharing_and_mcda_governance/">Cooperative Watershed Cost-Sharing and Multi-Stakeholder Marine Zoning</a></li></ul></li><li><a class="tocitem" href="../../categorical/">Categorical Blueprint</a></li><li><span class="tocitem">API Reference</span><ul><li><a class="tocitem" href="../../api/normal_form_stackelberg/">Normal-Form, Evolutionary and Stackelberg Games</a></li><li><a class="tocitem" href="../../api/dynamic_cpr/">Dynamic Resource Games and Ostrom CPR</a></li><li><a class="tocitem" href="../../api/cooperative_mechanisms_mcda/">Cooperative Games, Mechanisms and MCDA</a></li><li><a class="tocitem" href="../../api/interfaces_errors/">Interfaces, Extensions and Exceptions</a></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Case Studies</a></li><li class="is-active"><a href>Green-Security Stackelberg Deterrence and Truthful Reverse Conservation Auctions</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Green-Security Stackelberg Deterrence and Truthful Reverse Conservation Auctions</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/SocioEcologicalGames.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/SocioEcologicalGames.jl/blob/main/docs/src/tutorials/02_ecology_stackelberg_poaching_and_reverse_auctions.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Green-Security-Stackelberg-Deterrence-and-Truthful-Reverse-Conservation-Auctions"><a class="docs-heading-anchor" href="#Green-Security-Stackelberg-Deterrence-and-Truthful-Reverse-Conservation-Auctions">Green-Security Stackelberg Deterrence and Truthful Reverse Conservation Auctions</a><a id="Green-Security-Stackelberg-Deterrence-and-Truthful-Reverse-Conservation-Auctions-1"></a><a class="docs-heading-anchor-permalink" href="#Green-Security-Stackelberg-Deterrence-and-Truthful-Reverse-Conservation-Auctions" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#about-this-case-study">About this case study</a></li><li><a href="#part-1-green-security-stackelberg-ranger-patrols">Part 1: Green-security Stackelberg ranger patrols</a><ul><li><a href="#patrol-robustness-under-illegal-market-uncertainty-decisionanalysisjl">Patrol robustness under illegal-market uncertainty (<code>DecisionAnalysis.jl</code>)</a></li></ul></li><li><a href="#part-2-bushtender-inspired-reverse-conservation-auctions-vcg-vs-discriminatory">Part 2: BushTender-inspired reverse conservation auctions (VCG vs. discriminatory)</a><ul><li><a href="#computational-verification-of-the-vcg-truthfulness-theorem">Computational verification of the VCG Truthfulness Theorem</a></li></ul></li></ul><h2 id="About-this-case-study"><a class="docs-heading-anchor" href="#About-this-case-study">About this case study</a><a id="About-this-case-study-1"></a><a class="docs-heading-anchor-permalink" href="#About-this-case-study" title="Permalink"></a></h2><p>Conservation agencies routinely operate as a <strong>leader</strong> or <strong>mechanism designer</strong> facing strategic private actors:</p><ol><li><strong>Green-security wildlife enforcement</strong> (Conitzer &amp; Sandholm 2006;  Fang, Stone &amp; Tambe 2015): ranger patrols are observed over time by  poachers who adaptively choose where to target illegal harvesting.  Committing strategically to an optimal mixed patrol schedule — a  <strong>Strong Stackelberg Equilibrium (SSE)</strong> — shifts poaching effort  away from high-value biodiversity strongholds and strictly  outperforms both naive uniform patrols and simultaneous-move Nash  play.</li><li><strong>Reverse conservation auctions &amp; Payments for Ecosystem Services  (PES)</strong> (Clarke 1971; Groves 1973; Stoneham et al. 2003; Ferraro  2008): private landowners hold private information about their  opportunity costs of habitat stewardship. Comparing an exact  <strong>Vickrey–Clarke–Groves (VCG)</strong> reverse auction against a  <strong>BushTender-style discriminatory (pay-as-bid)</strong> auction clarifies  the fundamental conservation trade-off between <strong>dominant-strategy  truthfulness</strong> and <strong>information-rent expenditure</strong>.</li></ol><h2 id="Part-1:-Green-security-Stackelberg-ranger-patrols"><a class="docs-heading-anchor" href="#Part-1:-Green-security-Stackelberg-ranger-patrols">Part 1: Green-security Stackelberg ranger patrols</a><a id="Part-1:-Green-security-Stackelberg-ranger-patrols-1"></a><a class="docs-heading-anchor-permalink" href="#Part-1:-Green-security-Stackelberg-ranger-patrols" title="Permalink"></a></h2><p>Consider a protected-area network with four distinct habitats (<code>core_forest</code>, <code>river_basin</code>, <code>savanna</code>, and <code>buffer_zone</code>) differing in conservation value <span>$V_i$</span>, illegal poacher revenue <span>$R_i$</span>, interdiction fine <span>$P_i$</span>, ranger interdiction bonus <span>$B_i$</span>, and patrol detection probability <span>$d_i$</span>.</p><pre><code class="language-julia hljs">using SocioEcologicalGames
+using DecisionAnalysis
+using HiGHS
+using LinearAlgebra
+using Plots
+include(joinpath(&quot;..&quot;, &quot;_common.jl&quot;))
+
+sites = [:core_forest, :river_basin, :savanna, :buffer_zone]
+ceg = ConservationEnforcementGame(;
+    site_names=sites,
+    ecological_value=[10.0, 8.0, 6.0, 4.0],
+    poacher_reward=[8.0, 7.0, 5.0, 4.0],
+    poacher_penalty=[5.0, 4.0, 4.0, 3.0],
+    ranger_interdiction_bonus=[2.0, 1.5, 1.0, 0.5],
+    detection_prob=[0.85, 0.90, 0.80, 0.95],
+    patrol_budget=1.0)
+
+sse = solve_enforcement_game(ceg; optimizer=HiGHS.Optimizer)
+nb = enforcement_nash_benchmark(ceg)
+ne_mix = nb.equilibria[1]
+
+# Evaluate uniform patrol (c = [0.25, 0.25, 0.25, 0.25]) under poacher best response
+sg = to_stackelberg_game(ceg)
+c_unif = fill(0.25, 4)
+j_unif = argmax(vec(transpose(sg.follower_payoff) * c_unif))
+uL_unif = dot(c_unif, view(sg.leader_payoff, :, j_unif))
+sse_pure = solve_stackelberg_pure(sg)
+
+md_table([&quot;Patrol regime&quot;, &quot;core_forest&quot;, &quot;river_basin&quot;, &quot;savanna&quot;, &quot;buffer_zone&quot;,
+          &quot;Poacher target&quot;, &quot;Ranger payoff U_L&quot;],
+         [[&quot;Uniform patrol&quot;, c_unif..., sites[j_unif], uL_unif],
+          [&quot;Pure Stackelberg&quot;, sse_pure.leader_strategy..., sse_pure.follower_action_name,
+           sse_pure.leader_payoff],
+          [&quot;Simultaneous Nash&quot;, ne_mix.strategies[1]..., :mixed, ne_mix.payoffs[1]],
+          [&quot;Mixed Stackelberg (SSE)&quot;, sse.coverage..., sse.target_site_name,
+           sse.leader_payoff]];
+         digits=3)</code></pre><table><tr><th style="text-align: left">Patrol regime</th><th style="text-align: right">core_forest</th><th style="text-align: right">river_basin</th><th style="text-align: right">savanna</th><th style="text-align: right">buffer_zone</th><th style="text-align: right">Poacher target</th><th style="text-align: right">Ranger payoff U_L</th></tr><tr><td style="text-align: left">Uniform patrol</td><td style="text-align: right">0.25</td><td style="text-align: right">0.25</td><td style="text-align: right">0.25</td><td style="text-align: right">0.25</td><td style="text-align: right"><code>core_forest</code></td><td style="text-align: right">-7.45</td></tr><tr><td style="text-align: left">Pure Stackelberg</td><td style="text-align: right">1</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right"><code>river_basin</code></td><td style="text-align: right">-8</td></tr><tr><td style="text-align: left">Simultaneous Nash</td><td style="text-align: right">0.399</td><td style="text-align: right">0.344</td><td style="text-align: right">0.196</td><td style="text-align: right">0.061</td><td style="text-align: right"><code>mixed</code></td><td style="text-align: right">-4.659</td></tr><tr><td style="text-align: left">Mixed Stackelberg (SSE)</td><td style="text-align: right">0.399</td><td style="text-align: right">0.344</td><td style="text-align: right">0.196</td><td style="text-align: right">0.061</td><td style="text-align: right"><code>buffer_zone</code></td><td style="text-align: right">-3.738</td></tr></table><p>Look at the deterrence gain from strategic commitment:</p><ul><li><strong>Uniform patrolling</strong> (<code>25%</code> per site) leaves the highest-value <code>core_forest</code> severely under-protected; poachers strike <code>core_forest</code>, yielding ranger payoff <code>U_L = -7.45</code>.</li><li><strong>Pure Stackelberg commitment</strong> (<code>100%</code> on <code>core_forest</code>) simply displaces poaching to <code>river_basin</code>, yielding <code>U_L = -8.00</code>.</li><li><strong>Simultaneous Nash play</strong> improves protection (<code>U_L = -4.659</code>), as both rangers and poachers randomise across all four sites.</li><li><strong>Mixed Strong Stackelberg Equilibrium (SSE)</strong> commits publicly to the deterrence-aligned mixed schedule (<code>0.399</code> on <code>core_forest</code>, <code>0.344</code> on <code>river_basin</code>, <code>0.196</code> on <code>savanna</code>, <code>0.061</code> on <code>buffer_zone</code>), steering residual poaching exclusively onto the lowest-value <code>buffer_zone</code> — lifting expected conservation payoff to <strong><code>U_L = -3.738</code></strong>, a <strong><code>+0.921</code> unit (<code>19.8%</code> damage reduction) deterrence advantage</strong> over simultaneous Nash play and a <strong><code>+3.712</code> unit (<code>49.8%</code> damage reduction)</strong> gain over uniform patrolling.</li></ul><p>How do marginal returns scale as the agency expands its ranger force from <span>$M = 0.5$</span> to <span>$M = 3.5$</span> patrol units across a 5-site landscape?</p><pre><code class="language-julia hljs">budgets = collect(0.5:0.25:3.5)
+uL_vals = Float64[]
+uF_vals = Float64[]
+for M in budgets
+    ceg_m = ConservationEnforcementGame(;
+        site_names=[:core_forest, :river_basin, :savanna, :wetland, :buffer_zone],
+        ecological_value=[12.0, 10.0, 8.0, 6.0, 5.0],
+        poacher_reward=[9.0, 8.0, 7.0, 5.0, 4.0],
+        poacher_penalty=[5.0, 5.0, 4.0, 4.0, 3.0],
+        ranger_interdiction_bonus=[2.0, 2.0, 1.5, 1.0, 1.0],
+        detection_prob=[0.80, 0.85, 0.90, 0.85, 0.95],
+        patrol_budget=M)
+    s = solve_enforcement_game(ceg_m; optimizer=HiGHS.Optimizer)
+    push!(uL_vals, s.leader_payoff)
+    push!(uF_vals, s.poacher_payoff)
+end
+
+plt_enf = Plots.plot(layout=(1, 2), size=(760, 340))
+Plots.bar!(plt_enf[1], string.(sites), sse.coverage; label=&quot;Stackelberg SSE&quot;,
+           color=:seagreen, alpha=0.85)
+Plots.plot!(plt_enf[1], string.(sites), ne_mix.strategies[1]; label=&quot;Simultaneous Nash&quot;,
+            color=:darkorange, marker=:diamond, lw=2.5)
+Plots.ylabel!(plt_enf[1], &quot;Marginal patrol probability c_i&quot;)
+Plots.title!(plt_enf[1], &quot;Optimal patrol allocation (M = 1)&quot;)
+
+Plots.plot!(plt_enf[2], budgets, uL_vals; label=&quot;Ranger utility U_L&quot;, color=:steelblue,
+            marker=:circle)
+Plots.plot!(plt_enf[2], budgets, uF_vals; label=&quot;Poacher utility U_F&quot;, color=:firebrick,
+            ls=:dash, marker=:square)
+Plots.hline!(plt_enf[2], [0.0]; color=:gray, ls=:dot, label=&quot;Zero-profit deterrence line&quot;)
+Plots.xlabel!(plt_enf[2], &quot;Patrol force budget M (units)&quot;)
+Plots.ylabel!(plt_enf[2], &quot;Expected utility&quot;)
+Plots.title!(plt_enf[2], &quot;Deterrence returns to patrol capacity&quot;)
+png_figure(plt_enf)</code></pre><p><img src="../02_ecology_stackelberg_poaching_and_reverse_auctions_files/figure-commonmark/cell-3-output-1.png" alt/></p><p>Notice that around <span>$M \approx 2.75$</span> patrol units, the poacher’s maximum expected payoff crosses <strong>below zero</strong> — achieving complete economic deterrence across the entire 5-site reserve.</p><h3 id="Patrol-robustness-under-illegal-market-uncertainty-(DecisionAnalysis.jl)"><a class="docs-heading-anchor" href="#Patrol-robustness-under-illegal-market-uncertainty-(DecisionAnalysis.jl)">Patrol robustness under illegal-market uncertainty (<code>DecisionAnalysis.jl</code>)</a><a id="Patrol-robustness-under-illegal-market-uncertainty-(DecisionAnalysis.jl)-1"></a><a class="docs-heading-anchor-permalink" href="#Patrol-robustness-under-illegal-market-uncertainty-(DecisionAnalysis.jl)" title="Permalink"></a></h3><p>Wildlife managers rarely know illegal poaching rewards with certainty. Using <code>stackelberg_decision_problem</code> (from <code>SocioEcologicalGamesDecisionAnalysisExt</code>), we evaluate four candidate patrol schedules across three black-market price scenarios (<code>low_price</code>, <code>baseline_price</code>, <code>price_spike</code>):</p><pre><code class="language-julia hljs">ceg_low = ConservationEnforcementGame(;
+    site_names=sites, ecological_value=ceg.ecological_value,
+    poacher_reward=[5.0, 5.0, 4.5, 4.0], poacher_penalty=ceg.poacher_penalty,
+    ranger_interdiction_bonus=ceg.ranger_interdiction_bonus,
+    detection_prob=ceg.detection_prob, patrol_budget=1.0)
+ceg_spike = ConservationEnforcementGame(;
+    site_names=sites, ecological_value=ceg.ecological_value,
+    poacher_reward=[14.0, 8.0, 5.0, 4.0], poacher_penalty=ceg.poacher_penalty,
+    ranger_interdiction_bonus=ceg.ranger_interdiction_bonus,
+    detection_prob=ceg.detection_prob, patrol_budget=1.0)
+
+sse_low = solve_enforcement_game(ceg_low; optimizer=HiGHS.Optimizer)
+sse_spike = solve_enforcement_game(ceg_spike; optimizer=HiGHS.Optimizer)
+
+dp_patrol = stackelberg_decision_problem(
+    [:sse_low =&gt; sse_low, :sse_baseline =&gt; sse, :sse_spike =&gt; sse_spike,
+     :nash_mix =&gt; ne_mix.strategies[1], :uniform =&gt; c_unif],
+    [:low_price =&gt; ceg_low, :baseline_price =&gt; ceg, :price_spike =&gt; ceg_spike];
+    belief=DecisionAnalysis.FiniteBelief([:low_price, :baseline_price, :price_spike],
+                                         [0.25, 0.50, 0.25]),
+    baseline=:uniform)
+
+labelled_table(&quot;Patrol strategy / Price state&quot;, dp_patrol.payoff.actions,
+               dp_patrol.payoff.states, dp_patrol.payoff.Q; digits=3)</code></pre><table><tr><th style="text-align: left">Patrol strategy / Price state</th><th style="text-align: right"><code>low_price</code></th><th style="text-align: right"><code>baseline_price</code></th><th style="text-align: right"><code>price_spike</code></th></tr><tr><td style="text-align: left"><code>sse_low</code></td><td style="text-align: right">-3.182</td><td style="text-align: right">-7.273</td><td style="text-align: right">-7.273</td></tr><tr><td style="text-align: left"><code>sse_baseline</code></td><td style="text-align: right">-3.738</td><td style="text-align: right">-3.738</td><td style="text-align: right">-5.931</td></tr><tr><td style="text-align: left"><code>sse_spike</code></td><td style="text-align: right">-4</td><td style="text-align: right">-5.563</td><td style="text-align: right">-3.961</td></tr><tr><td style="text-align: left"><code>nash_mix</code></td><td style="text-align: right">-3.738</td><td style="text-align: right">-3.738</td><td style="text-align: right">-5.931</td></tr><tr><td style="text-align: left"><code>uniform</code></td><td style="text-align: right">-5.862</td><td style="text-align: right">-7.45</td><td style="text-align: right">-7.45</td></tr></table><pre><code class="language-julia hljs">res_meu = DecisionAnalysis.decide(dp_patrol, DecisionAnalysis.MaxExpectedUtility())
+res_mm = DecisionAnalysis.decide(dp_patrol, DecisionAnalysis.Maximin())
+res_mr = DecisionAnalysis.decide(dp_patrol, DecisionAnalysis.MinimaxRegret())
+evpi_val = DecisionAnalysis.evpi(dp_patrol)
+chosen_score(r) = r.scores[findfirst(==(DecisionAnalysis.first_choice(r)), r.actions)]
+
+md_table([&quot;Decision criterion&quot;, &quot;Recommended patrol&quot;, &quot;Criterion score / EVPI&quot;],
+         [[&quot;MaxExpectedUtility&quot;, DecisionAnalysis.first_choice(res_meu),
+           chosen_score(res_meu)],
+          [&quot;Maximin (worst-case robust)&quot;, DecisionAnalysis.first_choice(res_mm),
+           chosen_score(res_mm)],
+          [&quot;MinimaxRegret&quot;, DecisionAnalysis.first_choice(res_mr), chosen_score(res_mr)],
+          [&quot;EVPI (value of market intelligence)&quot;, :perfect_info, evpi_val]];
+         digits=3)</code></pre><table><tr><th style="text-align: left">Decision criterion</th><th style="text-align: right">Recommended patrol</th><th style="text-align: right">Criterion score / EVPI</th></tr><tr><td style="text-align: left">MaxExpectedUtility</td><td style="text-align: right"><code>sse_baseline</code></td><td style="text-align: right">-4.286</td></tr><tr><td style="text-align: left">Maximin (worst-case robust)</td><td style="text-align: right"><code>sse_spike</code></td><td style="text-align: right">-5.563</td></tr><tr><td style="text-align: left">MinimaxRegret</td><td style="text-align: right"><code>sse_spike</code></td><td style="text-align: right">1.825</td></tr><tr><td style="text-align: left">EVPI (value of market intelligence)</td><td style="text-align: right"><code>perfect_info</code></td><td style="text-align: right">0.632</td></tr></table><p>Observe the operational trade-off exposed by <code>DecisionAnalysis</code>: under the prior belief <code>[0.25, 0.50, 0.25]</code>, <code>MaxExpectedUtility</code> selects <code>:sse_baseline</code> (<code>-4.286</code>), yet its payoff degrades sharply to <code>-5.931</code> during an illegal-market price spike. Both robust criteria — <code>Maximin</code> (<code>-5.563</code> worst case) and <code>MinimaxRegret</code> (<code>1.825</code> maximum regret) — switch to <code>:sse_spike</code>, which protects the high-value core aggressively when prices surge, while <code>evpi</code> values perfect market intelligence at <code>0.632</code> expected conservation units.</p><h2 id="Part-2:-BushTender-inspired-reverse-conservation-auctions-(VCG-vs.-discriminatory)"><a class="docs-heading-anchor" href="#Part-2:-BushTender-inspired-reverse-conservation-auctions-(VCG-vs.-discriminatory)">Part 2: BushTender-inspired reverse conservation auctions (VCG vs. discriminatory)</a><a id="Part-2:-BushTender-inspired-reverse-conservation-auctions-(VCG-vs.-discriminatory)-1"></a><a class="docs-heading-anchor-permalink" href="#Part-2:-BushTender-inspired-reverse-conservation-auctions-(VCG-vs.-discriminatory)" title="Permalink"></a></h2><p>Inspired by Victoria’s <strong>BushTender</strong> conservation auction (Stoneham et al. 2003, <em>Ecological Economics</em> 47:109–123), eight heterogeneous landholders submit bids to manage remnant native woodland scored by a Biodiversity Benefits Index (<span>$e_i$</span>). We compare:</p><ol><li><strong>VCG target auction</strong> (<code>reverse_auction_vcg</code>, target  <span>$E_{\mathrm{target}} = 95$</span> biodiversity units): winners receive  exact Clarke pivot payments guaranteeing dominant-strategy truthful  bidding (<span>$b_i = c_i$</span>).</li><li><strong>Discriminatory pay-as-bid auction</strong>  (<code>reverse_auction_discriminatory</code>, <code>:benefit_cost_ratio</code> and exact  <code>:milp</code>) under two behavioral regimes: naive truthful bidding  (<span>$b_i = c_i$</span>) versus strategic bid-shading (<span>$b_i = 1.25 c_i$</span>, where  landowners shade bids upward to capture rent in a pay-as-bid  auction).</li></ol><pre><code class="language-julia hljs">truthful_bids = ConservationBid[
+    ConservationBid(:oak_ridge, 18.0, 18.0, 24.0),
+    ConservationBid(:river_flat, 25.0, 25.0, 35.0),
+    ConservationBid(:creek_bend, 14.0, 14.0, 16.0),
+    ConservationBid(:box_ironbark, 32.0, 32.0, 40.0),
+    ConservationBid(:granite_hill, 22.0, 22.0, 25.0),
+    ConservationBid(:mallee_north, 29.0, 29.0, 31.0),
+    ConservationBid(:heath_south, 19.0, 19.0, 18.0),
+    ConservationBid(:wetland_east, 36.0, 36.0, 38.0),
+]
+
+# Strategic 25% bid-shading under a pay-as-bid discriminatory auction
+shaded_bids = [ConservationBid(b.landowner, b.true_cost, 1.25 * b.true_cost, b.benefit)
+               for b in truthful_bids]
+
+vcg_res = reverse_auction_vcg(truthful_bids, 95.0; optimizer=HiGHS.Optimizer, mode=:target)
+disc_truth_bcr = reverse_auction_discriminatory(truthful_bids, vcg_res.total_payment;
+                                                mode=:benefit_cost_ratio)
+disc_shade_bcr = reverse_auction_discriminatory(shaded_bids, vcg_res.total_payment;
+                                                mode=:benefit_cost_ratio)
+disc_shade_milp = reverse_auction_discriminatory(shaded_bids, vcg_res.total_payment;
+                                                 mode=:milp, optimizer=HiGHS.Optimizer)
+
+md_table([&quot;Auction mechanism&quot;, &quot;Winners&quot;, &quot;Total benefit&quot;, &quot;Agency spend&quot;,
+          &quot;True social cost&quot;, &quot;Information rent&quot;],
+         [[&quot;VCG target = 95 (truthful)&quot;, length(vcg_res.winners), vcg_res.total_benefit,
+           vcg_res.total_payment, vcg_res.total_true_cost, vcg_res.information_rent],
+          [&quot;Discriminatory BCR (truthful)&quot;, length(disc_truth_bcr.winners),
+           disc_truth_bcr.total_benefit, disc_truth_bcr.total_payment,
+           disc_truth_bcr.total_true_cost, disc_truth_bcr.information_rent],
+          [&quot;Discriminatory BCR (25% shading)&quot;, length(disc_shade_bcr.winners),
+           disc_shade_bcr.total_benefit, disc_shade_bcr.total_payment,
+           disc_shade_bcr.total_true_cost, disc_shade_bcr.information_rent],
+          [&quot;Discriminatory MILP (25% shading)&quot;, length(disc_shade_milp.winners),
+           disc_shade_milp.total_benefit, disc_shade_milp.total_payment,
+           disc_shade_milp.total_true_cost, disc_shade_milp.information_rent]];
+         digits=2)</code></pre><table><tr><th style="text-align: left">Auction mechanism</th><th style="text-align: right">Winners</th><th style="text-align: right">Total benefit</th><th style="text-align: right">Agency spend</th><th style="text-align: right">True social cost</th><th style="text-align: right">Information rent</th></tr><tr><td style="text-align: left">VCG target = 95 (truthful)</td><td style="text-align: right">3</td><td style="text-align: right">99</td><td style="text-align: right">87</td><td style="text-align: right">75</td><td style="text-align: right">12</td></tr><tr><td style="text-align: left">Discriminatory BCR (truthful)</td><td style="text-align: right">3</td><td style="text-align: right">99</td><td style="text-align: right">75</td><td style="text-align: right">75</td><td style="text-align: right">0</td></tr><tr><td style="text-align: left">Discriminatory BCR (25% shading)</td><td style="text-align: right">3</td><td style="text-align: right">75</td><td style="text-align: right">71.25</td><td style="text-align: right">57</td><td style="text-align: right">14.25</td></tr><tr><td style="text-align: left">Discriminatory MILP (25% shading)</td><td style="text-align: right">3</td><td style="text-align: right">84</td><td style="text-align: right">81.25</td><td style="text-align: right">65</td><td style="text-align: right">16.25</td></tr></table><h3 id="Computational-verification-of-the-VCG-Truthfulness-Theorem"><a class="docs-heading-anchor" href="#Computational-verification-of-the-VCG-Truthfulness-Theorem">Computational verification of the VCG Truthfulness Theorem</a><a id="Computational-verification-of-the-VCG-Truthfulness-Theorem-1"></a><a class="docs-heading-anchor-permalink" href="#Computational-verification-of-the-VCG-Truthfulness-Theorem" title="Permalink"></a></h3><p>Let us sweep the bid of a winning landowner (<code>:river_flat</code>, true cost <span>$c_2 = 25$</span>) and a losing landowner (<code>:mallee_north</code>, true cost <span>$c_6 = 29$</span>) from <span>$0.2 c_i$</span> to <span>$1.8 c_i$</span> under VCG, plotting their exact quasi-linear payoff <span>$u_i(b_i) = p_i - c_i x_i$</span>:</p><pre><code class="language-julia hljs">mults = collect(0.2:0.05:1.8)
+u_win = Float64[]
+u_lose = Float64[]
+for m in mults
+    b_alt1 = copy(truthful_bids)
+    b0 = truthful_bids[2]
+    b_alt1[2] = ConservationBid(b0.landowner, b0.true_cost, m * b0.true_cost, b0.benefit)
+    push!(u_win, reverse_auction_vcg(b_alt1, 95.0; optimizer=HiGHS.Optimizer,
+                                     reserve_cost=150.0).landowner_surplus[2])
+
+    b_alt2 = copy(truthful_bids)
+    b6 = truthful_bids[6]
+    b_alt2[6] = ConservationBid(b6.landowner, b6.true_cost, m * b6.true_cost, b6.benefit)
+    push!(u_lose, reverse_auction_vcg(b_alt2, 95.0; optimizer=HiGHS.Optimizer,
+                                      reserve_cost=150.0).landowner_surplus[6])
+end
+
+plt_vcg = Plots.plot(layout=(1, 2), size=(760, 340))
+Plots.plot!(plt_vcg[1], mults, u_win; label=&quot;Winner (:river_flat, c=25)&quot;,
+            color=:seagreen, lw=2.5)
+Plots.plot!(plt_vcg[1], mults, u_lose; label=&quot;Non-winner (:mallee_north, c=29)&quot;,
+            color=:steelblue, lw=2.5, ls=:dash)
+Plots.vline!(plt_vcg[1], [1.0]; color=:firebrick, ls=:dot, label=&quot;Truthful bid (b_i = c_i)&quot;)
+Plots.xlabel!(plt_vcg[1], &quot;Reported bid ratio b_i / c_i&quot;)
+Plots.ylabel!(plt_vcg[1], &quot;Landowner surplus p_i - c_i x_i&quot;)
+Plots.title!(plt_vcg[1], &quot;VCG dominant-strategy truthfulness&quot;)
+
+# PES adverse-selection screening menu &amp; biodiversity offset multipliers
+prob_grid = collect(0.1:0.1:0.8)
+pes_qH = [pes_contract_design(; benefit_value=10.0, low_cost=2.0, high_cost=5.0,
+                              prob_low=ν).high_cost_effort for ν in prob_grid]
+pes_rent = [pes_contract_design(; benefit_value=10.0, low_cost=2.0, high_cost=5.0,
+                                prob_low=ν).low_cost_rent for ν in prob_grid]
+Plots.plot!(plt_vcg[2], prob_grid, pes_qH; label=&quot;High-cost effort q_H* (distorted)&quot;,
+            color=:darkorange, marker=:circle)
+Plots.hline!(plt_vcg[2], [2.0]; color=:gray, ls=:dot, label=&quot;First-best q_H^FB = 2.0&quot;)
+Plots.xlabel!(plt_vcg[2], &quot;Prior share of low-cost landowners ν&quot;)
+Plots.ylabel!(plt_vcg[2], &quot;Contracted high-cost effort q_H*&quot;)
+Plots.title!(plt_vcg[2], &quot;PES screening distortion (Ferraro 2008)&quot;)
+png_figure(plt_vcg)</code></pre><p><img src="../02_ecology_stackelberg_poaching_and_reverse_auctions_files/figure-commonmark/cell-7-output-1.png" alt/></p><p>Notice the sharp step in the VCG surplus curve: under-bidding (<code>b_i &lt; c_i</code>) either leaves payoff unchanged or forces a non-winner to win at a payment <em>below</em> true cost (negative surplus!), while over-bidding (<code>b_i &gt; c_i</code>) risks losing the contract altogether — truthful bidding (<code>b_i = c_i</code>) attains the global maximum for every landowner.</p><p>Finally, for development impacts requiring No-Net-Loss compensation with a 25-year woodland maturation lag, <code>15%</code> restoration failure probability, and <code>1.2x</code> leakage uncertainty, <code>biodiversity_offset_ratio</code> quantifies the exact composite offset multiplier:</p><pre><code class="language-julia hljs">off = biodiversity_offset_ratio(10.0; equivalence_ratio=1.25, time_lag=25.0,
+                                discount_rate=0.03, failure_prob=0.15,
+                                uncertainty_factor=1.20)
+md_table([&quot;Offset component&quot;, &quot;Multiplier / Units&quot;],
+         [[&quot;Impact lost (habitat ha)&quot;, off.impact_units],
+          [&quot;Like-for-like equivalence ratio&quot;, off.like_for_like_ratio],
+          [&quot;25-year maturation lag (3%/yr)&quot;, off.time_lag_multiplier],
+          [&quot;Restoration failure buffer (p_f = 0.15)&quot;, off.failure_risk_multiplier],
+          [&quot;Uncertainty / leakage buffer&quot;, off.uncertainty_multiplier],
+          [&quot;Composite No-Net-Loss ratio&quot;, off.composite_ratio],
+          [&quot;Required offset area (habitat ha)&quot;, off.required_offset_units]];
+         digits=3)</code></pre><table><tr><th style="text-align: left">Offset component</th><th style="text-align: right">Multiplier / Units</th></tr><tr><td style="text-align: left">Impact lost (habitat ha)</td><td style="text-align: right">10</td></tr><tr><td style="text-align: left">Like-for-like equivalence ratio</td><td style="text-align: right">1.25</td></tr><tr><td style="text-align: left">25-year maturation lag (3%/yr)</td><td style="text-align: right">2.094</td></tr><tr><td style="text-align: left">Restoration failure buffer (p_f = 0.15)</td><td style="text-align: right">1.176</td></tr><tr><td style="text-align: left">Uncertainty / leakage buffer</td><td style="text-align: right">1.2</td></tr><tr><td style="text-align: left">Composite No-Net-Loss ratio</td><td style="text-align: right">3.695</td></tr><tr><td style="text-align: left">Required offset area (habitat ha)</td><td style="text-align: right">36.949</td></tr></table></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../01_ecology_levhari_mirman_fish_war_and_ostrom_cpr/">« The Great Fish War and Ostrom Common-Pool Resource Social-Norm Tipping</a><a class="docs-footer-nextpage" href="../03_ecology_cooperative_cost_sharing_and_mcda_governance/">Cooperative Watershed Cost-Sharing and Multi-Stakeholder Marine Zoning »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Monday 30 November 2026 04:55">Monday 30 November 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
