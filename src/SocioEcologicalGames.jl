@@ -38,10 +38,9 @@ cost-sharing, and multi-stakeholder outranking / social-choice governance in Jul
   [`pairwise_preferences_from_scores`](@ref), [`condorcet_winner`](@ref),
   [`borda_count`](@ref), and [`schulze_ranking`](@ref).
 
-Strictly Catlab-free core (ADR 0009): never depends on `Catlab`, `GATlab`, or `ACSets`, is
-solver-agnostic (`JuMP` without a hard LP/MILP solver in `[deps]`), and never defines or
-exports reserved ecosystem identifiers. Optional weak-dependency extensions connect to
-`DecisionAnalysis`, `ResilienceCore`, and `AdaptiveManagement`.
+Solver-agnostic `JuMP` formulations accept any compatible `MathOptInterface` optimiser.
+Optional weak-dependency extensions connect to `DecisionAnalysis`, `ResilienceCore`, and
+`AdaptiveManagement`.
 """
 module SocioEcologicalGames
 
@@ -55,7 +54,7 @@ using Random: AbstractRNG, Xoshiro
 using Statistics: mean
 using Tables: Tables
 
-# Exceptions (ADR 0013; never define or export :ConvergenceError)
+# Domain exceptions
 export GameTheoryError, InfeasibleCoreError, MechanismError, EquilibriumError,
        MissingGameExtensionError
 

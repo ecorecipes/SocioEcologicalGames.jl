@@ -14,7 +14,7 @@ governance_decision_problem
 fishery_game_to_mdp
 ```
 
-## Domain Exceptions (ADR 0013)
+## Domain Exceptions
 
 ```@docs
 GameTheoryError

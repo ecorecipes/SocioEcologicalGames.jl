@@ -22,8 +22,7 @@ function tutorial_pages()
     end
 end
 
-reference = Any["Categorical Blueprint" => "categorical.md",
-                "API Reference" => ["Normal-Form, Evolutionary and Stackelberg Games" => "api/normal_form_stackelberg.md",
+reference = Any["API Reference" => ["Normal-Form, Evolutionary and Stackelberg Games" => "api/normal_form_stackelberg.md",
                                     "Dynamic Resource Games and Ostrom CPR" => "api/dynamic_cpr.md",
                                     "Cooperative Games, Mechanisms and MCDA" => "api/cooperative_mechanisms_mcda.md",
                                     "Interfaces, Extensions and Exceptions" => "api/interfaces_errors.md"]]

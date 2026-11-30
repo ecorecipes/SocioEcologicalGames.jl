@@ -1,5 +1,4 @@
-# Typed domain exceptions for SocioEcologicalGames (ADR 0013 & ADR 0009).
-# Note: never define or export `:ConvergenceError` (reserved across sibling packages).
+# Typed domain exceptions for SocioEcologicalGames.
 
 """
     GameTheoryError <: Exception

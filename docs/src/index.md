@@ -1,7 +1,7 @@
 # SocioEcologicalGames.jl
 
-**`SocioEcologicalGames.jl`** is the Catlab-free core package of the `ecorecipes` Julia
-1.13 ecosystem for non-cooperative and evolutionary game theory, Stackelberg conservation
+**`SocioEcologicalGames.jl`** is the `ecorecipes` Julia
+1.13 package for non-cooperative and evolutionary game theory, Stackelberg conservation
 enforcement, transboundary dynamic resource games, cooperative conservation cost-sharing,
 Ostrom common-pool resource social-norm tipping, truthful conservation mechanism design,
 and multi-stakeholder outranking and social-choice governance.
@@ -44,9 +44,9 @@ and multi-stakeholder outranking and social-choice governance.
 
 ## Architecture and ecosystem integration
 
-`SocioEcologicalGames.jl` follows **ADR 0009**: strictly Catlab-free core and
-solver-agnostic `JuMP` (no hard LP/MILP or ODE solver in `[deps]`). Optional
-weak-dependency extensions integrate seamlessly with:
+`SocioEcologicalGames.jl` provides solver-agnostic `JuMP` formulations for linear and
+mixed-integer game subproblems, allowing users to supply any compatible `MathOptInterface`
+optimiser (such as `HiGHS`). Optional weak-dependency extensions integrate seamlessly with:
 
 - `DecisionAnalysis.jl` ([`stackelberg_decision_problem`](@ref) and
   [`governance_decision_problem`](@ref)).
