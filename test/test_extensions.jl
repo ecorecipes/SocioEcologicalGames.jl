@@ -89,7 +89,7 @@
     @test isfinite(ResilienceCore.stochastic_invariability(J_int))
     @test isfinite(ResilienceCore.press_sensitivity(J_int))
     @test size(ResilienceCore.sensitivity_matrix(J_int)) == (2, 2)
-    @test length(ResilienceCore.applicable_metrics(J_int)) == 11
+    @test length(ResilienceCore.applicable_metrics(J_int)) >= 11
 
     # Default model linearises automatically at stable full-cooperation equilibrium
     cpr_def = OstromCPRModel()

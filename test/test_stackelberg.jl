@@ -11,13 +11,39 @@
     @test sse_pure.is_pure
     @test sse_pure.leader_payoff ≈ 3.0
     @test sse_pure.follower_action == 2
+    @test sse_pure.leader_action == 2
+    @test sse_pure.leader_action_name === :l2
+    @test occursin("leader=:l2", sprint(show, sse_pure))
 
     sse = solve_stackelberg(sg; optimizer=HiGHS.Optimizer)
     @test !sse.is_pure
     @test isapprox(sse.leader_strategy, [0.5, 0.5]; atol=1e-9)
     @test sse.follower_action == 2
+    @test sse.leader_action === nothing
+    @test sse.leader_action_name === nothing
+    @test occursin("leader=mixed", sprint(show, sse))
     @test sse.leader_payoff ≈ 3.5
     @test sse.leader_payoff > sse_pure.leader_payoff
+
+    # Game whose exact LP Stackelberg equilibrium is pure populates leader_action & name
+    sg_pure_opt = StackelbergGame([10.0 1.0; 2.0 3.0], [5.0 0.0; 0.0 5.0];
+                                  leader_actions=[:conserve, :exploit],
+                                  follower_actions=[:cooperate, :defect])
+    sse_lp_pure = solve_stackelberg(sg_pure_opt; optimizer=HiGHS.Optimizer)
+    @test sse_lp_pure.is_pure
+    @test sse_lp_pure.leader_action == 1
+    @test sse_lp_pure.leader_action_name === :conserve
+    @test sse_lp_pure.follower_action_name === :cooperate
+    @test occursin("leader=:conserve", sprint(show, sse_lp_pure))
+
+    # 7-argument backward-compatible outer constructor
+    legacy_pure = StackelbergSolution([0.0, 1.0], 2, :f2, 3.0, 1.0, true, [2.0, 3.0])
+    @test legacy_pure.leader_action == 2
+    @test legacy_pure.leader_action_name === nothing
+    @test occursin("leader=#2", sprint(show, legacy_pure))
+    legacy_mixed = StackelbergSolution([0.5, 0.5], 2, :f2, 3.5, 0.5, false, [2.0, 3.5])
+    @test legacy_mixed.leader_action === nothing
+    @test legacy_mixed.leader_action_name === nothing
 
     # Check solver-agnostic subproblem builder
     jm = stackelberg_subproblem(sg, 2)

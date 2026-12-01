@@ -53,6 +53,10 @@ Immutable Strong Stackelberg Equilibrium (SSE) solution returned by
 - `is_pure`: `true` if the leader strategy places unit mass on a single action.
 - `all_target_values`: optimal leader payoff achievable when inducing each follower action
   `j ∈ 1:n` (`-Inf` if follower action `j` cannot be made a best response).
+- `leader_action`: index `i*` of the pure leader action when `is_pure == true`, or `nothing`
+  for a genuinely mixed leader strategy.
+- `leader_action_name`: label of leader action `i*` when `is_pure == true`, or `nothing`
+  for a mixed leader strategy.
 """
 struct StackelbergSolution
     leader_strategy::Vector{Float64}
@@ -62,6 +66,22 @@ struct StackelbergSolution
     follower_payoff::Float64
     is_pure::Bool
     all_target_values::Vector{Float64}
+    leader_action::Union{Nothing,Int}
+    leader_action_name::Union{Nothing,Symbol}
+end
+
+function StackelbergSolution(leader_strategy::AbstractVector{<:Real},
+                             follower_action::Integer,
+                             follower_action_name::Symbol,
+                             leader_payoff::Real,
+                             follower_payoff::Real,
+                             is_pure::Bool,
+                             all_target_values::AbstractVector{<:Real})
+    x = Float64.(leader_strategy)
+    la = (is_pure && !isempty(x)) ? argmax(x) : nothing
+    return StackelbergSolution(x, Int(follower_action), follower_action_name,
+                               Float64(leader_payoff), Float64(follower_payoff), is_pure,
+                               Float64.(all_target_values), la, nothing)
 end
 
 """
@@ -159,8 +179,10 @@ function solve_stackelberg(game::StackelbergGame; optimizer=nothing, silent::Boo
                                solver=:solve_stackelberg))
 
     is_pure = maximum(best_x) >= 1.0 - max(tf, 1e-8)
+    best_i = is_pure ? argmax(best_x) : nothing
+    leader_name = best_i === nothing ? nothing : game.leader_actions[best_i]
     return StackelbergSolution(best_x, best_j, game.follower_actions[best_j], best_uL,
-                               best_uF, is_pure, all_vals)
+                               best_uF, is_pure, all_vals, best_i, leader_name)
 end
 
 """
@@ -212,7 +234,7 @@ function solve_stackelberg_pure(game::StackelbergGame; tol::Real=1e-9)
     x = zeros(Float64, m)
     x[best_i] = 1.0
     return StackelbergSolution(x, best_j, game.follower_actions[best_j], best_uL, best_uF,
-                               true, all_vals)
+                               true, all_vals, best_i, game.leader_actions[best_i])
 end
 
 # ------------------------------------------------------------------------------

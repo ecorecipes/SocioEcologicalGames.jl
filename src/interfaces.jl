@@ -370,9 +370,20 @@ function Base.show(io::IO, g::StackelbergGame)
 end
 
 function Base.show(io::IO, s::StackelbergSolution)
-    return print(io, "StackelbergSolution(follower=:", s.follower_action_name,
-                 ", u_L=", _fmt_num(s.leader_payoff), ", u_F=", _fmt_num(s.follower_payoff),
-                 ")")
+    leader_str = if s.is_pure
+        if s.leader_action_name !== nothing
+            string(":", s.leader_action_name)
+        elseif s.leader_action !== nothing
+            string("#", s.leader_action)
+        else
+            "pure"
+        end
+    else
+        "mixed"
+    end
+    return print(io, "StackelbergSolution(leader=", leader_str, ", follower=:",
+                 s.follower_action_name, ", u_L=", _fmt_num(s.leader_payoff), ", u_F=",
+                 _fmt_num(s.follower_payoff), ")")
 end
 
 function Base.show(io::IO, ceg::ConservationEnforcementGame)
