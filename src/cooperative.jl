@@ -4,7 +4,7 @@
 
 function _cardinality_masks(n::Int)
     masks = collect(1:((1 << n) - 1))
-    sort!(masks; by=m -> (count_ones(m), Int[i for i in 1:n if (m & (1 << (i - 1))) != 0]))
+    sort!(masks; by = m -> (count_ones(m), Int[i for i in 1:n if (m & (1 << (i - 1))) != 0]))
     return masks
 end
 
@@ -12,12 +12,12 @@ function _mask_to_members(mask::Int, n::Int)
     return Int[i for i in 1:n if (mask & (1 << (i - 1))) != 0]
 end
 
-function _members_to_mask(S, n::Int, player_names::Union{Nothing,Vector{Symbol}}=nothing)
+function _members_to_mask(S, n::Int, player_names::Union{Nothing, Vector{Symbol}} = nothing)
     mask = 0
     for item in S
         idx = if item isa Integer
             Int(item)
-        elseif item isa Union{Symbol,AbstractString} && player_names !== nothing
+        elseif item isa Union{Symbol, AbstractString} && player_names !== nothing
             sym = Symbol(item)
             pos = findfirst(==(sym), player_names)
             pos === nothing &&
@@ -41,7 +41,7 @@ order (singletons `{1}, ..., {n}`, then pairs `{1, 2}, ...`, ..., grand coalitio
 standard textbook and R `CoopGame` convention) or `:bitmask` order (`1:(2^n - 1)` where
 bit `i - 1` indicates player `i`).
 """
-function coalition_ordering(n::Integer; ordering::Symbol=:cardinality)
+function coalition_ordering(n::Integer; ordering::Symbol = :cardinality)
     (1 <= n <= 16) || throw(ArgumentError("n must lie in 1:16, got $n"))
     ni = Int(n)
     masks = if ordering === :cardinality
@@ -72,8 +72,10 @@ struct CooperativeGame
     n_players::Int
     values::Vector{Float64} # bitmask-indexed 1:(2^n - 1)
     player_names::Vector{Symbol}
-    function CooperativeGame(n::Integer, v::AbstractVector{<:Real};
-                             player_names=nothing, ordering::Symbol=:cardinality)
+    function CooperativeGame(
+            n::Integer, v::AbstractVector{<:Real};
+            player_names = nothing, ordering::Symbol = :cardinality
+        )
         (1 <= n <= 16) ||
             throw(ArgumentError("CooperativeGame supports 1 <= n <= 16 players, got $n"))
         ni = Int(n)
@@ -99,7 +101,7 @@ struct CooperativeGame
     end
 end
 
-function CooperativeGame(n::Integer, v::Function; player_names=nothing)
+function CooperativeGame(n::Integer, v::Function; player_names = nothing)
     (1 <= n <= 16) ||
         throw(ArgumentError("CooperativeGame supports 1 <= n <= 16 players, got $n"))
     ni = Int(n)
@@ -112,10 +114,10 @@ function CooperativeGame(n::Integer, v::Function; player_names=nothing)
             throw(ArgumentError("characteristic function returned non-finite value $val for coalition $members"))
         vals[mask] = val
     end
-    return CooperativeGame(ni, vals; player_names, ordering=:bitmask)
+    return CooperativeGame(ni, vals; player_names, ordering = :bitmask)
 end
 
-function CooperativeGame(n::Integer, v::AbstractDict; player_names=nothing)
+function CooperativeGame(n::Integer, v::AbstractDict; player_names = nothing)
     (1 <= n <= 16) ||
         throw(ArgumentError("CooperativeGame supports 1 <= n <= 16 players, got $n"))
     ni = Int(n)
@@ -131,7 +133,7 @@ function CooperativeGame(n::Integer, v::AbstractDict; player_names=nothing)
         isfinite(vf) || throw(ArgumentError("coalition value must be finite, got $val"))
         vals[mask] = vf
     end
-    return CooperativeGame(ni, vals; player_names=pnames, ordering=:bitmask)
+    return CooperativeGame(ni, vals; player_names = pnames, ordering = :bitmask)
 end
 
 """
@@ -159,7 +161,7 @@ end
 Extract the length-`2^n - 1` characteristic vector in `:cardinality` (default) or `:bitmask`
 order.
 """
-function characteristic_vector(game::CooperativeGame; ordering::Symbol=:cardinality)
+function characteristic_vector(game::CooperativeGame; ordering::Symbol = :cardinality)
     if ordering === :bitmask
         return copy(game.values)
     elseif ordering === :cardinality
@@ -189,7 +191,7 @@ function cost_savings_game(costs::CooperativeGame)
         end
         vals[mask] = standalone - costs.values[mask]
     end
-    return CooperativeGame(n, vals; player_names=costs.player_names, ordering=:bitmask)
+    return CooperativeGame(n, vals; player_names = costs.player_names, ordering = :bitmask)
 end
 
 """
@@ -210,8 +212,10 @@ function shapley_value(game::CooperativeGame)
     v = game.values
     # Precompute factorial weights w[k + 1] = k! * (n - k - 1)! / n! for k = 0:(n-1).
     n_fact = Float64(factorial(n))
-    weights = Float64[Float64(factorial(k)) * Float64(factorial(n - k - 1)) / n_fact
-                      for k in 0:(n - 1)]
+    weights = Float64[
+        Float64(factorial(k)) * Float64(factorial(n - k - 1)) / n_fact
+            for k in 0:(n - 1)
+    ]
     phi = zeros(Float64, n)
     n_masks = 1 << n
     for i in 1:n
@@ -243,8 +247,10 @@ Compute the **Penrose–Banzhaf** value / power index of `game`:
 - `normalized = true, scale_to_grand = true`: efficiency-scaled Banzhaf allocation
   `β_i * v(N) / ∑_j β_j` summing to `v(N)` (matching R `CoopGame::normalizedBanzhafValue`).
 """
-function banzhaf_index(game::CooperativeGame; normalized::Bool=false,
-                       scale_to_grand::Bool=false)
+function banzhaf_index(
+        game::CooperativeGame; normalized::Bool = false,
+        scale_to_grand::Bool = false
+    )
     n = game.n_players
     v = game.values
     beta = zeros(Float64, n)
@@ -262,7 +268,7 @@ function banzhaf_index(game::CooperativeGame; normalized::Bool=false,
     end
     if normalized
         s = sum(beta)
-        abs(s) > 1e-14 ||
+        abs(s) > 1.0e-14 ||
             throw(ArgumentError("cannot normalise Banzhaf index when sum of raw values is zero"))
         scale = scale_to_grand ? v[end] : 1.0
         beta .*= (scale / s)
@@ -276,7 +282,7 @@ end
 Return `true` iff `v(S ∪ T) ≥ v(S) + v(T) - tol` for all disjoint non-empty coalitions
 `S, T ⊆ N`.
 """
-function is_superadditive(game::CooperativeGame; tol::Real=1e-9)
+function is_superadditive(game::CooperativeGame; tol::Real = 1.0e-9)
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
     v = game.values
     grand = length(v)
@@ -306,7 +312,7 @@ equivalent increasing-marginal-contributions characterisation
 
 By Shapley (1971), every convex game has a non-empty Core that contains its Shapley value.
 """
-function is_convex_game(game::CooperativeGame; tol::Real=1e-9)
+function is_convex_game(game::CooperativeGame; tol::Real = 1.0e-9)
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
     n = game.n_players
     n <= 1 && return true
@@ -342,7 +348,7 @@ Test whether payoff vector `x ∈ ℝ^n` belongs to the Core of `game`, returnin
 - `blocking_coalitions::Vector{Vector{Int}}`: all proper non-empty coalitions with
   `v(S) - ∑_{i ∈ S} x_i > tol`.
 """
-function core_membership(game::CooperativeGame, x::AbstractVector{<:Real}; tol::Real=1e-8)
+function core_membership(game::CooperativeGame, x::AbstractVector{<:Real}; tol::Real = 1.0e-8)
     n = game.n_players
     length(x) == n ||
         throw(ArgumentError("allocation x must have length $n, got $(length(x))"))
@@ -372,8 +378,10 @@ function core_membership(game::CooperativeGame, x::AbstractVector{<:Real}; tol::
         end
     end
     in_c = abs(eff_err) <= tf && isempty(blocking)
-    return (; in_core=in_c, efficiency_error=eff_err, max_excess=max_exc,
-            blocking_coalitions=blocking)
+    return (;
+        in_core = in_c, efficiency_error = eff_err, max_excess = max_exc,
+        blocking_coalitions = blocking,
+    )
 end
 
 """
@@ -381,7 +389,7 @@ end
 
 Boolean shorthand for [`core_membership`](@ref)`(game, x; tol).in_core`.
 """
-function in_core(game::CooperativeGame, x::AbstractVector{<:Real}; tol::Real=1e-8)
+function in_core(game::CooperativeGame, x::AbstractVector{<:Real}; tol::Real = 1.0e-8)
     return core_membership(game, x; tol).in_core
 end
 
@@ -423,8 +431,10 @@ v(S) - \\sum_{i \\in S} x_i \\le \\varepsilon \\quad \\forall \\emptyset \\ne S 
 The Core is non-empty iff `ε* ≤ tol`. When `require_core = true` and the Core is empty,
 throws [`InfeasibleCoreError`](@ref).
 """
-function solve_core_allocation(game::CooperativeGame; optimizer=nothing,
-                               require_core::Bool=false, silent::Bool=true, tol::Real=1e-8)
+function solve_core_allocation(
+        game::CooperativeGame; optimizer = nothing,
+        require_core::Bool = false, silent::Bool = true, tol::Real = 1.0e-8
+    )
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
     n = game.n_players
     v = game.values
@@ -462,8 +472,12 @@ function solve_core_allocation(game::CooperativeGame; optimizer=nothing,
     eps_star = Float64(JuMP.value(eps))
     nonempty = eps_star <= tf
     if require_core && !nonempty
-        throw(InfeasibleCoreError("cooperative game has an empty core";
-                                  least_core_epsilon=eps_star))
+        throw(
+            InfeasibleCoreError(
+                "cooperative game has an empty core";
+                least_core_epsilon = eps_star
+            )
+        )
     end
 
     card_masks = filter(!=(grand), _cardinality_masks(n))
@@ -478,8 +492,10 @@ function solve_core_allocation(game::CooperativeGame; optimizer=nothing,
         excesses[idx] = v[mask] - sx
     end
     max_exc = isempty(excesses) ? -Inf : maximum(excesses)
-    return CoreResult(nonempty, x_sol, eps_star, max_exc, excesses,
-                      copy(game.player_names))
+    return CoreResult(
+        nonempty, x_sol, eps_star, max_exc, excesses,
+        copy(game.player_names)
+    )
 end
 
 function _coalition_sum(x::Vector{Float64}, mask::Int, n::Int)
@@ -503,7 +519,7 @@ function _fixed_rank(fixed_masks::Vector{Int}, n::Int)
         end
     end
     sv = svdvals(M)
-    return count(s -> s > 1e-9, sv)
+    return count(s -> s > 1.0e-9, sv)
 end
 
 """
@@ -521,8 +537,10 @@ with dual-degeneracy-proof slack identification (Fromen 1997).
   (matching R `CoopGame::prenucleolus`).
 - Whenever the Core is non-empty, the Nucleolus is guaranteed to lie inside the Core.
 """
-function nucleolus(game::CooperativeGame; optimizer=nothing, imputation_set::Bool=true,
-                   silent::Bool=true, tol::Real=1e-8)
+function nucleolus(
+        game::CooperativeGame; optimizer = nothing, imputation_set::Bool = true,
+        silent::Bool = true, tol::Real = 1.0e-8
+    )
     tol > 0 || throw(ArgumentError("tol must be positive, got $tol"))
     n = game.n_players
     v = game.values
@@ -584,7 +602,7 @@ function nucleolus(game::CooperativeGame; optimizer=nothing, imputation_set::Boo
 
         # Stage 2: exact identification of permanently tight coalitions on the optimal face
         # (eliminates any coalition that can attain strictly positive slack at eps == eps_star).
-        tight_tol = max(1e-6, 100.0 * tf)
+        tight_tol = max(1.0e-6, 100.0 * tf)
         cand = Int[]
         for m in unfixed
             if abs((v[m] - _coalition_sum(x_sol, m, n)) - eps_star) <= tight_tol
@@ -593,7 +611,7 @@ function nucleolus(game::CooperativeGame; optimizer=nothing, imputation_set::Boo
         end
         isempty(cand) && break
 
-        slack_eps = max(1e-10, 0.01 * tf)
+        slack_eps = max(1.0e-10, 0.01 * tf)
         for _ in 1:(length(cand) + 1)
             isempty(cand) && break
             jm2 = JuMP.Model(optimizer)
@@ -652,7 +670,7 @@ function nucleolus(game::CooperativeGame; optimizer=nothing, imputation_set::Boo
                 svals[ci] = Float64(JuMP.value(sl[ci]))
             end
             new_cand = Int[]
-            s_tol = max(1e-7, 10.0 * tf)
+            s_tol = max(1.0e-7, 10.0 * tf)
             for ci in 1:nc
                 svals[ci] <= s_tol && push!(new_cand, cand[ci])
             end
@@ -715,16 +733,20 @@ function _normalize_bargaining_weights(weights, n::Int)
     return wf ./ sum(wf)
 end
 
-function _strictly_above(v::AbstractVector{Float64}, d::AbstractVector{Float64},
-                         eps::Float64)
+function _strictly_above(
+        v::AbstractVector{Float64}, d::AbstractVector{Float64},
+        eps::Float64
+    )
     for i in eachindex(v)
         v[i] > d[i] + eps || return false
     end
     return true
 end
 
-function _nash_log_obj(v::AbstractVector{Float64}, d::AbstractVector{Float64},
-                       w::AbstractVector{Float64})
+function _nash_log_obj(
+        v::AbstractVector{Float64}, d::AbstractVector{Float64},
+        w::AbstractVector{Float64}
+    )
     acc = 0.0
     for i in eachindex(v)
         acc += w[i] * log(v[i] - d[i])
@@ -734,7 +756,7 @@ end
 
 # Euclidean projection onto the unit simplex Δ^{K-1} (Duchi et al. 2008).
 function _project_simplex(v::Vector{Float64})
-    u = sort(v; rev=true)
+    u = sort(v; rev = true)
     cssv = cumsum(u) .- 1.0
     rho = 0
     for j in eachindex(u)
@@ -769,8 +791,10 @@ Compute the exact (symmetric or weighted) **Nash Bargaining Solution** (Nash 195
    maximises `w_1 * log(x_1 - d_1) + w_2 * log(frontier(x_1) - d_2)` by golden-section
    search to `tol`.
 """
-function nash_bargaining(disagreement::AbstractVector{<:Real}, total_surplus::Real;
-                         weights=nothing, player_names=nothing)
+function nash_bargaining(
+        disagreement::AbstractVector{<:Real}, total_surplus::Real;
+        weights = nothing, player_names = nothing
+    )
     d = Float64.(disagreement)
     n = length(d)
     n >= 1 || throw(ArgumentError("disagreement vector must be non-empty"))
@@ -788,10 +812,12 @@ function nash_bargaining(disagreement::AbstractVector{<:Real}, total_surplus::Re
     return NashBargainingSolution(payoffs, d, w, prod_val, gains, pnames)
 end
 
-function nash_bargaining(disagreement::AbstractVector{<:Real},
-                         payoffs::AbstractMatrix{<:Real};
-                         weights=nothing, convex_hull::Bool=true,
-                         player_names=nothing, tol::Real=1e-10)
+function nash_bargaining(
+        disagreement::AbstractVector{<:Real},
+        payoffs::AbstractMatrix{<:Real};
+        weights = nothing, convex_hull::Bool = true,
+        player_names = nothing, tol::Real = 1.0e-10
+    )
     d = Float64.(disagreement)
     n = length(d)
     K, m = size(payoffs)
@@ -824,7 +850,7 @@ function nash_bargaining(disagreement::AbstractVector{<:Real},
     end
 
     # Find an initial strictly feasible convex combination λ ∈ Δ^{K-1} with P' λ > d
-    feasible_rows = Int[k for k in 1:K if all(i -> P[k, i] > d[i] + 1e-12, 1:n)]
+    feasible_rows = Int[k for k in 1:K if all(i -> P[k, i] > d[i] + 1.0e-12, 1:n)]
     lam = if !isempty(feasible_rows)
         l0 = zeros(Float64, K)
         for k in feasible_rows
@@ -836,12 +862,12 @@ function nash_bargaining(disagreement::AbstractVector{<:Real},
         fill(1.0 / K, K)
     end
     x = vec(transpose(P) * lam)
-    if !_strictly_above(x, d, 1e-12)
+    if !_strictly_above(x, d, 1.0e-12)
         # Attempt pairwise midpoints to locate an interior feasible point
         found = false
         for a in 1:K, b in (a + 1):K
             xm = 0.5 .* (vec(P[a, :]) .+ vec(P[b, :]))
-            if _strictly_above(xm, d, 1e-12)
+            if _strictly_above(xm, d, 1.0e-12)
                 lam = zeros(Float64, K)
                 lam[a] = 0.5
                 lam[b] = 0.5
@@ -873,10 +899,10 @@ function nash_bargaining(disagreement::AbstractVector{<:Real},
         step = 1.0
         best_lam = lam
         best_f = f_val
-        while step > 1e-12
+        while step > 1.0e-12
             cand = lam .+ step .* dir_fw
             xc = vec(transpose(P) * cand)
-            if _strictly_above(xc, d, 1e-14)
+            if _strictly_above(xc, d, 1.0e-14)
                 fc = _nash_log_obj(xc, d, w)
                 if fc > best_f
                     best_f = fc
@@ -892,7 +918,7 @@ function nash_bargaining(disagreement::AbstractVector{<:Real},
             for _ in 1:25
                 cand = _project_simplex(lam .+ pg_step .* g_lam)
                 xc = vec(transpose(P) * cand)
-                if _strictly_above(xc, d, 1e-14)
+                if _strictly_above(xc, d, 1.0e-14)
                     fc = _nash_log_obj(xc, d, w)
                     if fc > best_f
                         best_f = fc
@@ -903,7 +929,7 @@ function nash_bargaining(disagreement::AbstractVector{<:Real},
                 pg_step *= 0.5
             end
         end
-        best_f <= f_val + 1e-15 && break
+        best_f <= f_val + 1.0e-15 && break
         lam = best_lam
         x = vec(transpose(P) * lam)
         f_val = best_f
@@ -913,14 +939,16 @@ function nash_bargaining(disagreement::AbstractVector{<:Real},
     return NashBargainingSolution(x, d, w, exp(f_val), gains, pnames)
 end
 
-function nash_bargaining(disagreement::AbstractVector{<:Real}, frontier::Function;
-                         bounds::Tuple{Real,Real}, weights=nothing,
-                         player_names=nothing, tol::Real=1e-11)
+function nash_bargaining(
+        disagreement::AbstractVector{<:Real}, frontier::Function;
+        bounds::Tuple{Real, Real}, weights = nothing,
+        player_names = nothing, tol::Real = 1.0e-11
+    )
     d = Float64.(disagreement)
     length(d) == 2 ||
         throw(ArgumentError("frontier::Function method is for 2-player games (disagreement length 2), got $(length(d))"))
     all(isfinite, d) || throw(ArgumentError("disagreement entries must be finite"))
-    lo = max(Float64(bounds[1]), d[1] + 1e-12)
+    lo = max(Float64(bounds[1]), d[1] + 1.0e-12)
     hi = Float64(bounds[2])
     hi > lo || throw(ArgumentError("feasible bounds ($lo, $hi) are empty"))
     w = _normalize_bargaining_weights(weights, 2)
@@ -929,7 +957,7 @@ function nash_bargaining(disagreement::AbstractVector{<:Real}, frontier::Functio
     # Narrow hi so frontier(x1) > d[2]
     # Sample grid first to locate feasible sub-interval and warm-start
     n_grid = 200
-    xs = range(lo, hi; length=n_grid)
+    xs = range(lo, hi; length = n_grid)
     best_x = NaN
     best_val = -Inf
     best_idx = 0

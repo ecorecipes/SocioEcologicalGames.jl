@@ -2,8 +2,10 @@
 # Lemke–Howson), welfare / Price of Anarchy / Price of Stability, replicator dynamics,
 # and Maynard Smith & Price (1973) Evolutionarily Stable Strategies (ESS).
 
-function _check_unique_symbols(labels, default_prefix::AbstractString, n::Int,
-                               kind::AbstractString)
+function _check_unique_symbols(
+        labels, default_prefix::AbstractString, n::Int,
+        kind::AbstractString
+    )
     if labels === nothing
         return Symbol[Symbol(default_prefix, "_", i) for i in 1:n]
     end
@@ -14,8 +16,10 @@ function _check_unique_symbols(labels, default_prefix::AbstractString, n::Int,
     return syms
 end
 
-function _check_simplex(x::AbstractVector{<:Real}, expected_len::Int, name::AbstractString;
-                        tol::Float64=1e-7)
+function _check_simplex(
+        x::AbstractVector{<:Real}, expected_len::Int, name::AbstractString;
+        tol::Float64 = 1.0e-7
+    )
     length(x) == expected_len ||
         throw(ArgumentError("$name must have length $expected_len, got $(length(x))"))
     xf = Float64.(x)
@@ -42,11 +46,15 @@ struct BimatrixGame
     B::Matrix{Float64}
     row_actions::Vector{Symbol}
     col_actions::Vector{Symbol}
-    players::Tuple{Symbol,Symbol}
-    function BimatrixGame(A::AbstractMatrix{<:Real}, B::AbstractMatrix{<:Real};
-                          row_actions=nothing, col_actions=nothing,
-                          players::Tuple{Union{Symbol,AbstractString},
-                                         Union{Symbol,AbstractString}}=(:row, :col))
+    players::Tuple{Symbol, Symbol}
+    function BimatrixGame(
+            A::AbstractMatrix{<:Real}, B::AbstractMatrix{<:Real};
+            row_actions = nothing, col_actions = nothing,
+            players::Tuple{
+                Union{Symbol, AbstractString},
+                Union{Symbol, AbstractString},
+            } = (:row, :col)
+        )
         size(A) == size(B) ||
             throw(ArgumentError("payoff matrices A $(size(A)) and B $(size(B)) must have identical dimensions"))
         m, n = size(A)
@@ -64,13 +72,17 @@ struct BimatrixGame
     end
 end
 
-function BimatrixGame(A::AbstractMatrix{<:Real}; actions=nothing,
-                      players::Tuple{Union{Symbol,AbstractString},
-                                     Union{Symbol,AbstractString}}=(:player_1, :player_2))
+function BimatrixGame(
+        A::AbstractMatrix{<:Real}; actions = nothing,
+        players::Tuple{
+            Union{Symbol, AbstractString},
+            Union{Symbol, AbstractString},
+        } = (:player_1, :player_2)
+    )
     m, n = size(A)
     m == n || throw(ArgumentError("symmetric game matrix A must be square, got $(size(A))"))
     act = _check_unique_symbols(actions, "a", m, "actions")
-    return BimatrixGame(A, permutedims(A); row_actions=act, col_actions=copy(act), players)
+    return BimatrixGame(A, permutedims(A); row_actions = act, col_actions = copy(act), players)
 end
 
 """
@@ -85,8 +97,10 @@ struct NormalFormGame
     payoffs::Vector{Array{Float64}}
     actions::Vector{Vector{Symbol}}
     players::Vector{Symbol}
-    function NormalFormGame(payoffs::AbstractVector{<:AbstractArray{<:Real}};
-                            actions=nothing, players=nothing)
+    function NormalFormGame(
+            payoffs::AbstractVector{<:AbstractArray{<:Real}};
+            actions = nothing, players = nothing
+        )
         N = length(payoffs)
         N >= 1 || throw(ArgumentError("NormalFormGame requires at least one player"))
         dims = size(payoffs[1])
@@ -113,8 +127,10 @@ struct NormalFormGame
             length(actions) == N ||
                 throw(ArgumentError("actions must have length $N, got $(length(actions))"))
             for p in 1:N
-                anames[p] = _check_unique_symbols(actions[p], "a$(p)", dims[p],
-                                                  "actions[$p]")
+                anames[p] = _check_unique_symbols(
+                    actions[p], "a$(p)", dims[p],
+                    "actions[$p]"
+                )
             end
         end
         return new(pf, anames, pnames)
@@ -122,9 +138,11 @@ struct NormalFormGame
 end
 
 function NormalFormGame(g::BimatrixGame)
-    return NormalFormGame(Array{Float64}[copy(g.A), copy(g.B)];
-                          actions=[copy(g.row_actions), copy(g.col_actions)],
-                          players=Symbol[g.players[1], g.players[2]])
+    return NormalFormGame(
+        Array{Float64}[copy(g.A), copy(g.B)];
+        actions = [copy(g.row_actions), copy(g.col_actions)],
+        players = Symbol[g.players[1], g.players[2]]
+    )
 end
 
 """
@@ -143,9 +161,11 @@ struct NashEquilibrium
     payoffs::Vector{Float64}
     is_pure::Bool
     welfare::Float64
-    function NashEquilibrium(strategies::AbstractVector{<:AbstractVector{<:Real}},
-                             payoffs::AbstractVector{<:Real};
-                             tol::Real=1e-9)
+    function NashEquilibrium(
+            strategies::AbstractVector{<:AbstractVector{<:Real}},
+            payoffs::AbstractVector{<:Real};
+            tol::Real = 1.0e-9
+        )
         length(strategies) == length(payoffs) ||
             throw(ArgumentError("strategies and payoffs must have matching player count"))
         st = Vector{Float64}[Float64.(s) for s in strategies]
@@ -162,8 +182,10 @@ end
 Compute the multilinear expected payoff for each player under mixed-strategy profile
 `(x, y)` (for a [`BimatrixGame`](@ref)) or `strategies` (for a [`NormalFormGame`](@ref)).
 """
-function expected_payoffs(g::BimatrixGame, x::AbstractVector{<:Real},
-                          y::AbstractVector{<:Real})
+function expected_payoffs(
+        g::BimatrixGame, x::AbstractVector{<:Real},
+        y::AbstractVector{<:Real}
+    )
     m, n = size(g.A)
     xf = _check_simplex(x, m, "row strategy x")
     yf = _check_simplex(y, n, "column strategy y")
@@ -172,8 +194,10 @@ function expected_payoffs(g::BimatrixGame, x::AbstractVector{<:Real},
     return (u1, u2)
 end
 
-function expected_payoffs(g::NormalFormGame,
-                          strategies::AbstractVector{<:AbstractVector{<:Real}})
+function expected_payoffs(
+        g::NormalFormGame,
+        strategies::AbstractVector{<:AbstractVector{<:Real}}
+    )
     N = length(g.payoffs)
     length(strategies) == N ||
         throw(ArgumentError("expected $N strategies, got $(length(strategies))"))
@@ -204,8 +228,10 @@ end
 Return the sorted indices of all pure actions that maximise `player`'s expected payoff
 within `tol` against the opponent's (or opponents') mixed strategy.
 """
-function best_responses(g::BimatrixGame, opponent_strategy::AbstractVector{<:Real};
-                        player::Integer=1, tol::Real=1e-9)
+function best_responses(
+        g::BimatrixGame, opponent_strategy::AbstractVector{<:Real};
+        player::Integer = 1, tol::Real = 1.0e-9
+    )
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
     m, n = size(g.A)
     if player == 1
@@ -222,9 +248,11 @@ function best_responses(g::BimatrixGame, opponent_strategy::AbstractVector{<:Rea
     return throw(ArgumentError("player must be 1 or 2 for BimatrixGame, got $player"))
 end
 
-function best_responses(g::NormalFormGame,
-                        strategies::AbstractVector{<:AbstractVector{<:Real}},
-                        player::Integer; tol::Real=1e-9)
+function best_responses(
+        g::NormalFormGame,
+        strategies::AbstractVector{<:AbstractVector{<:Real}},
+        player::Integer; tol::Real = 1.0e-9
+    )
     N = length(g.payoffs)
     (1 <= player <= N) || throw(ArgumentError("player $player out of range 1:$N"))
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
@@ -259,8 +287,10 @@ end
 Verify whether a mixed-strategy profile lies on the probability simplex and admits no
 unilateral profitable deviation exceeding `tol`.
 """
-function is_nash_equilibrium(g::BimatrixGame, x::AbstractVector{<:Real},
-                             y::AbstractVector{<:Real}; tol::Real=1e-7)
+function is_nash_equilibrium(
+        g::BimatrixGame, x::AbstractVector{<:Real},
+        y::AbstractVector{<:Real}; tol::Real = 1.0e-7
+    )
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
     m, n = size(g.A)
     (length(x) == m && length(y) == n) || return false
@@ -276,9 +306,11 @@ function is_nash_equilibrium(g::BimatrixGame, x::AbstractVector{<:Real},
     return maximum(u1_vec) <= u1 + tol && maximum(u2_vec) <= u2 + tol
 end
 
-function is_nash_equilibrium(g::NormalFormGame,
-                             strategies::AbstractVector{<:AbstractVector{<:Real}};
-                             tol::Real=1e-7)
+function is_nash_equilibrium(
+        g::NormalFormGame,
+        strategies::AbstractVector{<:AbstractVector{<:Real}};
+        tol::Real = 1.0e-7
+    )
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
     N = length(g.payoffs)
     length(strategies) == N || return false
@@ -317,11 +349,11 @@ end
 
 Enumerate every pure-strategy Nash equilibrium of `g`.
 """
-function pure_nash_equilibria(g::BimatrixGame; tol::Real=1e-9)
+function pure_nash_equilibria(g::BimatrixGame; tol::Real = 1.0e-9)
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
     m, n = size(g.A)
-    col_max_A = vec(maximum(g.A; dims=1))
-    row_max_B = vec(maximum(g.B; dims=2))
+    col_max_A = vec(maximum(g.A; dims = 1))
+    row_max_B = vec(maximum(g.B; dims = 2))
     eqs = NashEquilibrium[]
     for i in 1:m, j in 1:n
         if g.A[i, j] >= col_max_A[j] - tol && g.B[i, j] >= row_max_B[i] - tol
@@ -335,7 +367,7 @@ function pure_nash_equilibria(g::BimatrixGame; tol::Real=1e-9)
     return eqs
 end
 
-function pure_nash_equilibria(g::NormalFormGame; tol::Real=1e-9)
+function pure_nash_equilibria(g::NormalFormGame; tol::Real = 1.0e-9)
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
     N = length(g.payoffs)
     dims = size(g.payoffs[1])
@@ -400,10 +432,10 @@ function _solve_indifference(M::AbstractMatrix{Float64}, tol::Float64)
     L[k + 1, 1:k] .= 1.0
     rhs = zeros(Float64, k + 1)
     rhs[k + 1] = 1.0
-    F = lu(L; check=false)
+    F = lu(L; check = false)
     issuccess(F) || return nothing
     # Guard against near-singular systems
-    abs(_min_abs_diag(F.U)) > 1e-13 || return nothing
+    abs(_min_abs_diag(F.U)) > 1.0e-13 || return nothing
     sol = F \ rhs
     all(isfinite, sol) || return nothing
     p = sol[1:k]
@@ -451,8 +483,10 @@ every candidate pair of supports `(I, J)` of size `k` is solved via its exact `(
 linear indifference system, filtered for simplex feasibility and global best-response
 optimality, and deduplicated.
 """
-function mixed_nash_support_enumeration(g::BimatrixGame; tol::Real=1e-9,
-                                        max_support::Union{Nothing,Integer}=nothing)
+function mixed_nash_support_enumeration(
+        g::BimatrixGame; tol::Real = 1.0e-9,
+        max_support::Union{Nothing, Integer} = nothing
+    )
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
     m, n = size(g.A)
     k_max = max_support === nothing ? min(m, n) : min(min(m, n), Int(max_support))
@@ -460,8 +494,8 @@ function mixed_nash_support_enumeration(g::BimatrixGame; tol::Real=1e-9,
     tf = Float64(tol)
     eqs = NashEquilibrium[]
     # First include all pure equilibria (k = 1)
-    for eq in pure_nash_equilibria(g; tol=tf)
-        _dedup_push!(eqs, eq, max(1e-6, 100.0 * tf))
+    for eq in pure_nash_equilibria(g; tol = tf)
+        _dedup_push!(eqs, eq, max(1.0e-6, 100.0 * tf))
     end
     for k in 2:k_max
         row_supps = _combinations(m, k)
@@ -479,18 +513,20 @@ function mixed_nash_support_enumeration(g::BimatrixGame; tol::Real=1e-9,
             for (idx, c) in enumerate(J_set)
                 y[c] = y_sub[idx]
             end
-            if is_nash_equilibrium(g, x, y; tol=max(tf, 1e-8))
+            if is_nash_equilibrium(g, x, y; tol = max(tf, 1.0e-8))
                 u1, u2 = expected_payoffs(g, x, y)
-                cand = NashEquilibrium([x, y], [u1, u2]; tol=max(tf, 1e-8))
-                _dedup_push!(eqs, cand, max(1e-6, 100.0 * tf))
+                cand = NashEquilibrium([x, y], [u1, u2]; tol = max(tf, 1.0e-8))
+                _dedup_push!(eqs, cand, max(1.0e-6, 100.0 * tf))
             end
         end
     end
     return eqs
 end
 
-function _lex_pivot_row(T::Matrix{Float64}, enter_col::Int, lex_cols::Vector{Int},
-                        tol::Float64)
+function _lex_pivot_row(
+        T::Matrix{Float64}, enter_col::Int, lex_cols::Vector{Int},
+        tol::Float64
+    )
     nrows = size(T, 1)
     best_row = 0
     for r in 1:nrows
@@ -543,8 +579,10 @@ Compute a Nash equilibrium of a two-player [`BimatrixGame`](@ref) using the clas
 best-response polytope origins; varying `initial_label` can locate distinct Nash equilibria
 in multi-equilibrium games.
 """
-function lemke_howson(g::BimatrixGame; initial_label::Integer=1,
-                      max_pivots::Integer=10_000, tol::Real=1e-11)
+function lemke_howson(
+        g::BimatrixGame; initial_label::Integer = 1,
+        max_pivots::Integer = 10_000, tol::Real = 1.0e-11
+    )
     m, n = size(g.A)
     (1 <= initial_label <= m + n) ||
         throw(ArgumentError("initial_label must lie in 1:$(m + n), got $initial_label"))
@@ -586,16 +624,24 @@ function lemke_howson(g::BimatrixGame; initial_label::Integer=1,
         if active == 1
             piv_row = _lex_pivot_row(T1, enter, lex1, tf)
             piv_row == 0 &&
-                throw(EquilibriumError("Lemke–Howson unbounded pivot in Tableau 1 (entering label $enter)";
-                                       solver=:lemke_howson))
+                throw(
+                EquilibriumError(
+                    "Lemke–Howson unbounded pivot in Tableau 1 (entering label $enter)";
+                    solver = :lemke_howson
+                )
+            )
             _gauss_jordan_pivot!(T1, piv_row, enter)
             leaving = basis1[piv_row]
             basis1[piv_row] = enter
         else
             piv_row = _lex_pivot_row(T2, enter, lex2, tf)
             piv_row == 0 &&
-                throw(EquilibriumError("Lemke–Howson unbounded pivot in Tableau 2 (entering label $enter)";
-                                       solver=:lemke_howson))
+                throw(
+                EquilibriumError(
+                    "Lemke–Howson unbounded pivot in Tableau 2 (entering label $enter)";
+                    solver = :lemke_howson
+                )
+            )
             _gauss_jordan_pivot!(T2, piv_row, enter)
             leaving = basis2[piv_row]
             basis2[piv_row] = enter
@@ -609,8 +655,12 @@ function lemke_howson(g::BimatrixGame; initial_label::Integer=1,
     end
 
     converged ||
-        throw(EquilibriumError("Lemke–Howson did not terminate within $max_pivots pivots";
-                               solver=:lemke_howson))
+        throw(
+        EquilibriumError(
+            "Lemke–Howson did not terminate within $max_pivots pivots";
+            solver = :lemke_howson
+        )
+    )
 
     x_raw = zeros(Float64, m)
     for r in 1:n
@@ -629,8 +679,12 @@ function lemke_howson(g::BimatrixGame; initial_label::Integer=1,
     sx = sum(x_raw)
     sy = sum(y_raw)
     (sx > tf && sy > tf) ||
-        throw(EquilibriumError("Lemke–Howson terminated at a degenerate zero vector";
-                               solver=:lemke_howson))
+        throw(
+        EquilibriumError(
+            "Lemke–Howson terminated at a degenerate zero vector";
+            solver = :lemke_howson
+        )
+    )
     x = x_raw ./ sx
     y = y_raw ./ sy
     u1, u2 = expected_payoffs(g, x, y)
@@ -644,14 +698,18 @@ end
 
 Return the utilitarian social welfare (sum of all players' expected payoffs).
 """
-function social_welfare(g::BimatrixGame, x::AbstractVector{<:Real},
-                        y::AbstractVector{<:Real})
+function social_welfare(
+        g::BimatrixGame, x::AbstractVector{<:Real},
+        y::AbstractVector{<:Real}
+    )
     u1, u2 = expected_payoffs(g, x, y)
     return u1 + u2
 end
 
-function social_welfare(g::NormalFormGame,
-                        strategies::AbstractVector{<:AbstractVector{<:Real}})
+function social_welfare(
+        g::NormalFormGame,
+        strategies::AbstractVector{<:AbstractVector{<:Real}}
+    )
     return sum(expected_payoffs(g, strategies))
 end
 
@@ -687,13 +745,19 @@ Compute the **Price of Anarchy** (Koutsoupias & Papadimitriou 1999; Roughgarden 
   is `≤ 0`).
 - For cost-minimisation games (`cost_game = true`): `max_{σ ∈ NE} C(σ) / C* ≥ 1`.
 """
-function price_of_anarchy(g::BimatrixGame;
-                          equilibria::Union{Nothing,AbstractVector{NashEquilibrium}}=nothing,
-                          tol::Real=1e-9, cost_game::Bool=false)
+function price_of_anarchy(
+        g::BimatrixGame;
+        equilibria::Union{Nothing, AbstractVector{NashEquilibrium}} = nothing,
+        tol::Real = 1.0e-9, cost_game::Bool = false
+    )
     eqs = equilibria === nothing ? mixed_nash_support_enumeration(g; tol) : equilibria
     isempty(eqs) &&
-        throw(EquilibriumError("no Nash equilibria supplied or found for price_of_anarchy";
-                               solver=:price_of_anarchy))
+        throw(
+        EquilibriumError(
+            "no Nash equilibria supplied or found for price_of_anarchy";
+            solver = :price_of_anarchy
+        )
+    )
     ws = Float64[e.welfare for e in eqs]
     if cost_game
         c_opt = minimum(g.A .+ g.B)
@@ -717,13 +781,19 @@ Compute the **Price of Stability**: `W* / max_{σ ∈ NE} W(σ) ≥ 1` (for welf
 `min_{σ ∈ NE} C(σ) / C* ≥ 1` (for `cost_game = true`), comparing the socially optimal
 outcome to the best Nash equilibrium. Always satisfies `1 ≤ PoS ≤ PoA`.
 """
-function price_of_stability(g::BimatrixGame;
-                            equilibria::Union{Nothing,AbstractVector{NashEquilibrium}}=nothing,
-                            tol::Real=1e-9, cost_game::Bool=false)
+function price_of_stability(
+        g::BimatrixGame;
+        equilibria::Union{Nothing, AbstractVector{NashEquilibrium}} = nothing,
+        tol::Real = 1.0e-9, cost_game::Bool = false
+    )
     eqs = equilibria === nothing ? mixed_nash_support_enumeration(g; tol) : equilibria
     isempty(eqs) &&
-        throw(EquilibriumError("no Nash equilibria supplied or found for price_of_stability";
-                               solver=:price_of_stability))
+        throw(
+        EquilibriumError(
+            "no Nash equilibria supplied or found for price_of_stability";
+            solver = :price_of_stability
+        )
+    )
     ws = Float64[e.welfare for e in eqs]
     if cost_game
         c_opt = minimum(g.A .+ g.B)
@@ -797,9 +867,11 @@ using built-in fixed-step 4th-order Runge–Kutta (RK4). Because the replicator 
 is identically tangent to the simplex (`sum(dx) == 0`), unprojected RK4 preserves
 `sum(x(t)) == 1` to machine precision (`< 1e-14`) on every interior trajectory.
 """
-function simulate_replicator(A::AbstractMatrix{<:Real}, x0::AbstractVector{<:Real};
-                             tspan::Tuple{Real,Real}=(0.0, 50.0), dt::Real=0.02,
-                             strategy_names=nothing)
+function simulate_replicator(
+        A::AbstractMatrix{<:Real}, x0::AbstractVector{<:Real};
+        tspan::Tuple{Real, Real} = (0.0, 50.0), dt::Real = 0.02,
+        strategy_names = nothing
+    )
     n, m = size(A)
     n == m ||
         throw(ArgumentError("evolutionary payoff matrix A must be square, got $(size(A))"))
@@ -878,7 +950,7 @@ Verifies both conditions:
    algebraically via the spectral negative-definiteness and face-cone optimality conditions
    of the symmetric part `M = (A + A') / 2` on `{z : sum(z) == 0}`.
 """
-function is_ess(A::AbstractMatrix{<:Real}, x::AbstractVector{<:Real}; tol::Real=1e-9)
+function is_ess(A::AbstractMatrix{<:Real}, x::AbstractVector{<:Real}; tol::Real = 1.0e-9)
     n, m = size(A)
     n == m ||
         throw(ArgumentError("evolutionary payoff matrix A must be square, got $(size(A))"))
@@ -888,16 +960,16 @@ function is_ess(A::AbstractMatrix{<:Real}, x::AbstractVector{<:Real}; tol::Real=
     all(isfinite, Af) || throw(ArgumentError("payoff matrix A must be finite"))
     length(x) == n || return false
     xf = Float64.(x)
-    (all(isfinite, xf) && all(v -> v >= -tf, xf) && abs(sum(xf) - 1.0) <= max(tf, 1e-7)) ||
+    (all(isfinite, xf) && all(v -> v >= -tf, xf) && abs(sum(xf) - 1.0) <= max(tf, 1.0e-7)) ||
         return false
 
     # 1. Symmetric Nash condition
     Ax = Af * xf
     u_star = dot(xf, Ax)
-    maximum(Ax) <= u_star + max(tf, 1e-8) || return false
+    maximum(Ax) <= u_star + max(tf, 1.0e-8) || return false
 
-    supp = findall(v -> v > max(tf, 1e-8), xf)
-    br = findall(v -> v >= u_star - max(tf, 1e-7), Ax)
+    supp = findall(v -> v > max(tf, 1.0e-8), xf)
+    br = findall(v -> v >= u_star - max(tf, 1.0e-7), Ax)
     # Every strategy in supp must be a best response
     all(i -> i in br, supp) || return false
 
@@ -953,7 +1025,7 @@ function is_ess(A::AbstractMatrix{<:Real}, x::AbstractVector{<:Real}; tol::Real=
             z_f = Qf * eg.vectors[:, val_i]
             # Check both orientations (+z_f and -z_f) for membership in cone C
             if all(pos -> z_f[pos] >= -tf, k_positions) ||
-               all(pos -> -z_f[pos] >= -tf, k_positions)
+                    all(pos -> -z_f[pos] >= -tf, k_positions)
                 return false
             end
         end
@@ -967,16 +1039,16 @@ end
 Find all Evolutionarily Stable Strategies of the symmetric game with payoff matrix `A` by
 enumerating all symmetric Nash equilibria of `(A, A')` and filtering with [`is_ess`](@ref).
 """
-function find_ess(A::AbstractMatrix{<:Real}; tol::Real=1e-9)
+function find_ess(A::AbstractMatrix{<:Real}; tol::Real = 1.0e-9)
     g = BimatrixGame(A)
     eqs = mixed_nash_support_enumeration(g; tol)
     out = Vector{Float64}[]
     tf = Float64(tol)
     for eq in eqs
         x, y = eq.strategies[1], eq.strategies[2]
-        norm(x - y, Inf) <= max(1e-6, 100.0 * tf) || continue
-        if is_ess(A, x; tol=tf)
-            if all(prev -> norm(prev - x, Inf) > max(1e-6, 100.0 * tf), out)
+        norm(x - y, Inf) <= max(1.0e-6, 100.0 * tf) || continue
+        if is_ess(A, x; tol = tf)
+            if all(prev -> norm(prev - x, Inf) > max(1.0e-6, 100.0 * tf), out)
                 push!(out, copy(x))
             end
         end

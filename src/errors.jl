@@ -18,9 +18,11 @@ Carries `least_core_epsilon` when available.
 """
 struct InfeasibleCoreError <: GameTheoryError
     message::String
-    least_core_epsilon::Union{Nothing,Float64}
-    function InfeasibleCoreError(message::AbstractString;
-                                 least_core_epsilon::Union{Nothing,Real}=nothing)
+    least_core_epsilon::Union{Nothing, Float64}
+    function InfeasibleCoreError(
+            message::AbstractString;
+            least_core_epsilon::Union{Nothing, Real} = nothing
+        )
         eps = least_core_epsilon === nothing ? nothing : Float64(least_core_epsilon)
         return new(String(message), eps)
     end
@@ -29,7 +31,7 @@ end
 function Base.showerror(io::IO, e::InfeasibleCoreError)
     print(io, "InfeasibleCoreError: ", e.message)
     if e.least_core_epsilon !== nothing
-        print(io, " (least-core epsilon = ", round(e.least_core_epsilon; sigdigits=6), ")")
+        print(io, " (least-core epsilon = ", round(e.least_core_epsilon; sigdigits = 6), ")")
     end
     return nothing
 end
@@ -45,7 +47,7 @@ pivotal monopolist.
 struct MechanismError <: GameTheoryError
     message::String
     reason::Symbol
-    function MechanismError(message::AbstractString; reason::Symbol=:infeasible)
+    function MechanismError(message::AbstractString; reason::Symbol = :infeasible)
         return new(String(message), reason)
     end
 end
@@ -69,7 +71,7 @@ tolerance within the iteration budget.
 struct EquilibriumError <: GameTheoryError
     message::String
     solver::Symbol
-    function EquilibriumError(message::AbstractString; solver::Symbol=:unknown)
+    function EquilibriumError(message::AbstractString; solver::Symbol = :unknown)
         return new(String(message), solver)
     end
 end
@@ -95,8 +97,10 @@ struct MissingGameExtensionError <: GameTheoryError
 end
 
 function Base.showerror(io::IO, e::MissingGameExtensionError)
-    print(io, "MissingGameExtensionError: `", e.operation,
-          "` requires the weak-dependency package `", e.package, "`; run `using ",
-          e.package, "` first.")
+    print(
+        io, "MissingGameExtensionError: `", e.operation,
+        "` requires the weak-dependency package `", e.package, "`; run `using ",
+        e.package, "` first."
+    )
     return nothing
 end

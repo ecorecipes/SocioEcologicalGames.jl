@@ -16,9 +16,11 @@ struct StackelbergGame
     follower_payoff::Matrix{Float64}
     leader_actions::Vector{Symbol}
     follower_actions::Vector{Symbol}
-    function StackelbergGame(leader_payoff::AbstractMatrix{<:Real},
-                             follower_payoff::AbstractMatrix{<:Real};
-                             leader_actions=nothing, follower_actions=nothing)
+    function StackelbergGame(
+            leader_payoff::AbstractMatrix{<:Real},
+            follower_payoff::AbstractMatrix{<:Real};
+            leader_actions = nothing, follower_actions = nothing
+        )
         size(leader_payoff) == size(follower_payoff) ||
             throw(ArgumentError("leader_payoff $(size(leader_payoff)) and follower_payoff $(size(follower_payoff)) must have identical dimensions"))
         m, n = size(leader_payoff)
@@ -35,8 +37,10 @@ struct StackelbergGame
 end
 
 function StackelbergGame(g::BimatrixGame)
-    return StackelbergGame(g.A, g.B; leader_actions=g.row_actions,
-                           follower_actions=g.col_actions)
+    return StackelbergGame(
+        g.A, g.B; leader_actions = g.row_actions,
+        follower_actions = g.col_actions
+    )
 end
 
 """
@@ -66,22 +70,26 @@ struct StackelbergSolution
     follower_payoff::Float64
     is_pure::Bool
     all_target_values::Vector{Float64}
-    leader_action::Union{Nothing,Int}
-    leader_action_name::Union{Nothing,Symbol}
+    leader_action::Union{Nothing, Int}
+    leader_action_name::Union{Nothing, Symbol}
 end
 
-function StackelbergSolution(leader_strategy::AbstractVector{<:Real},
-                             follower_action::Integer,
-                             follower_action_name::Symbol,
-                             leader_payoff::Real,
-                             follower_payoff::Real,
-                             is_pure::Bool,
-                             all_target_values::AbstractVector{<:Real})
+function StackelbergSolution(
+        leader_strategy::AbstractVector{<:Real},
+        follower_action::Integer,
+        follower_action_name::Symbol,
+        leader_payoff::Real,
+        follower_payoff::Real,
+        is_pure::Bool,
+        all_target_values::AbstractVector{<:Real}
+    )
     x = Float64.(leader_strategy)
     la = (is_pure && !isempty(x)) ? argmax(x) : nothing
-    return StackelbergSolution(x, Int(follower_action), follower_action_name,
-                               Float64(leader_payoff), Float64(follower_payoff), is_pure,
-                               Float64.(all_target_values), la, nothing)
+    return StackelbergSolution(
+        x, Int(follower_action), follower_action_name,
+        Float64(leader_payoff), Float64(follower_payoff), is_pure,
+        Float64.(all_target_values), la, nothing
+    )
 end
 
 """
@@ -136,8 +144,10 @@ favour of the leader, the feasible region of each sub-LP is closed and the globa
 is always attained. By optimality over all mixed strategies, the SSE leader payoff
 satisfies `u_L^SSE ≥ u_L^NE` for every Nash equilibrium of `BimatrixGame(U_L, U_F)`.
 """
-function solve_stackelberg(game::StackelbergGame; optimizer=nothing, silent::Bool=true,
-                           tol::Real=1e-9)
+function solve_stackelberg(
+        game::StackelbergGame; optimizer = nothing, silent::Bool = true,
+        tol::Real = 1.0e-9
+    )
     optimizer === nothing &&
         throw(ArgumentError("solve_stackelberg requires a JuMP LP `optimizer` (for example `optimizer = HiGHS.Optimizer`)"))
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
@@ -175,14 +185,20 @@ function solve_stackelberg(game::StackelbergGame; optimizer=nothing, silent::Boo
     end
 
     best_j == 0 &&
-        throw(EquilibriumError("no follower best-response sub-LP was feasible in solve_stackelberg";
-                               solver=:solve_stackelberg))
+        throw(
+        EquilibriumError(
+            "no follower best-response sub-LP was feasible in solve_stackelberg";
+            solver = :solve_stackelberg
+        )
+    )
 
-    is_pure = maximum(best_x) >= 1.0 - max(tf, 1e-8)
+    is_pure = maximum(best_x) >= 1.0 - max(tf, 1.0e-8)
     best_i = is_pure ? argmax(best_x) : nothing
     leader_name = best_i === nothing ? nothing : game.leader_actions[best_i]
-    return StackelbergSolution(best_x, best_j, game.follower_actions[best_j], best_uL,
-                               best_uF, is_pure, all_vals, best_i, leader_name)
+    return StackelbergSolution(
+        best_x, best_j, game.follower_actions[best_j], best_uL,
+        best_uF, is_pure, all_vals, best_i, leader_name
+    )
 end
 
 """
@@ -193,7 +209,7 @@ every pure leader commitment `i ∈ 1:m`, finding the follower's best responses 
 applying Strong Stackelberg tie-breaking in favour of the leader, and choosing the leader
 action maximising `U_L(i, j*(i))`. Requires no external LP solver.
 """
-function solve_stackelberg_pure(game::StackelbergGame; tol::Real=1e-9)
+function solve_stackelberg_pure(game::StackelbergGame; tol::Real = 1.0e-9)
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
     m, n = size(game.leader_payoff)
     tf = Float64(tol)
@@ -223,7 +239,7 @@ function solve_stackelberg_pure(game::StackelbergGame; tol::Real=1e-9)
             all_vals[j_star] = uL_star
         end
         if (uL_star > best_uL + tf) ||
-           (abs(uL_star - best_uL) <= tf && uF_star > best_uF + tf)
+                (abs(uL_star - best_uL) <= tf && uF_star > best_uF + tf)
             best_i = i
             best_j = j_star
             best_uL = uL_star
@@ -233,8 +249,10 @@ function solve_stackelberg_pure(game::StackelbergGame; tol::Real=1e-9)
 
     x = zeros(Float64, m)
     x[best_i] = 1.0
-    return StackelbergSolution(x, best_j, game.follower_actions[best_j], best_uL, best_uF,
-                               true, all_vals, best_i, game.leader_actions[best_i])
+    return StackelbergSolution(
+        x, best_j, game.follower_actions[best_j], best_uL, best_uF,
+        true, all_vals, best_i, game.leader_actions[best_i]
+    )
 end
 
 # ------------------------------------------------------------------------------
@@ -265,15 +283,21 @@ struct ConservationEnforcementGame
     ranger_interdiction_bonus::Vector{Float64}
     detection_prob::Vector{Float64}
     patrol_budget::Float64
-    function ConservationEnforcementGame(; site_names=nothing,
-                                         ecological_value::AbstractVector{<:Real},
-                                         poacher_reward::AbstractVector{<:Real},
-                                         poacher_penalty::AbstractVector{<:Real},
-                                         ranger_interdiction_bonus::Union{Nothing,
-                                                                          AbstractVector{<:Real}}=nothing,
-                                         detection_prob::Union{Nothing,
-                                                               AbstractVector{<:Real}}=nothing,
-                                         patrol_budget::Real=1.0)
+    function ConservationEnforcementGame(;
+            site_names = nothing,
+            ecological_value::AbstractVector{<:Real},
+            poacher_reward::AbstractVector{<:Real},
+            poacher_penalty::AbstractVector{<:Real},
+            ranger_interdiction_bonus::Union{
+                Nothing,
+                AbstractVector{<:Real},
+            } = nothing,
+            detection_prob::Union{
+                Nothing,
+                AbstractVector{<:Real},
+            } = nothing,
+            patrol_budget::Real = 1.0
+        )
         K = length(ecological_value)
         K >= 1 ||
             throw(ArgumentError("ConservationEnforcementGame requires at least 1 site"))
@@ -345,7 +369,7 @@ an exact `K × K` [`StackelbergGame`](@ref) where leader pure action `i` deploys
 patrol unit (intensity `patrol_budget`) to site `i` and follower action `j` poaches site `j`.
 """
 function to_stackelberg_game(ceg::ConservationEnforcementGame)
-    ceg.patrol_budget <= 1.0 + 1e-12 ||
+    ceg.patrol_budget <= 1.0 + 1.0e-12 ||
         throw(ArgumentError("to_stackelberg_game requires patrol_budget <= 1.0 (got $(ceg.patrol_budget)); use solve_enforcement_game directly for multi-unit patrols"))
     K = length(ceg.site_names)
     M = min(1.0, ceg.patrol_budget)
@@ -354,12 +378,14 @@ function to_stackelberg_game(ceg::ConservationEnforcementGame)
     for i in 1:K, j in 1:K
         p_det = i == j ? M * ceg.detection_prob[j] : 0.0
         UL[i, j] = p_det * ceg.ranger_interdiction_bonus[j] -
-                   (1.0 - p_det) * ceg.ecological_value[j]
+            (1.0 - p_det) * ceg.ecological_value[j]
         UF[i, j] = (1.0 - p_det) * ceg.poacher_reward[j] -
-                   p_det * ceg.poacher_penalty[j]
+            p_det * ceg.poacher_penalty[j]
     end
-    return StackelbergGame(UL, UF; leader_actions=ceg.site_names,
-                           follower_actions=ceg.site_names)
+    return StackelbergGame(
+        UL, UF; leader_actions = ceg.site_names,
+        follower_actions = ceg.site_names
+    )
 end
 
 """
@@ -370,8 +396,10 @@ Solve a [`ConservationEnforcementGame`](@ref) with arbitrary patrol budget
 `M ∈ (0, K]` for its exact Strong Stackelberg Equilibrium marginal coverage vector
 `c ∈ [0, 1]^K` (`sum(c) ≤ M`) via the Conitzer–Sandholm / Korzhyk multiple-LP formulation.
 """
-function solve_enforcement_game(ceg::ConservationEnforcementGame; optimizer=nothing,
-                                silent::Bool=true, tol::Real=1e-9)
+function solve_enforcement_game(
+        ceg::ConservationEnforcementGame; optimizer = nothing,
+        silent::Bool = true, tol::Real = 1.0e-9
+    )
     optimizer === nothing &&
         throw(ArgumentError("solve_enforcement_game requires a JuMP LP `optimizer` (for example `optimizer = HiGHS.Optimizer`)"))
     tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
@@ -398,9 +426,11 @@ function solve_enforcement_game(ceg::ConservationEnforcementGame; optimizer=noth
         # Follower IC: R[j] - c[j]*D[j]*(R[j]+P[j]) >= R[k] - c[k]*D[k]*(R[k]+P[k])
         for k in 1:K
             k == j && continue
-            JuMP.@constraint(jm,
-                             R[j] - c[j] * D[j] * (R[j] + P[j]) >=
-                             R[k] - c[k] * D[k] * (R[k] + P[k]))
+            JuMP.@constraint(
+                jm,
+                R[j] - c[j] * D[j] * (R[j] + P[j]) >=
+                    R[k] - c[k] * D[k] * (R[k] + P[k])
+            )
         end
         JuMP.@objective(jm, Max, c[j] * D[j] * (B[j] + V[j]) - V[j])
         JuMP.optimize!(jm)
@@ -420,12 +450,18 @@ function solve_enforcement_game(ceg::ConservationEnforcementGame; optimizer=noth
     end
 
     best_j == 0 &&
-        throw(EquilibriumError("no feasible patrol coverage found in solve_enforcement_game";
-                               solver=:solve_enforcement_game))
+        throw(
+        EquilibriumError(
+            "no feasible patrol coverage found in solve_enforcement_game";
+            solver = :solve_enforcement_game
+        )
+    )
 
     det_probs = best_c .* D
-    return EnforcementSolution(best_c, best_j, ceg.site_names[best_j], best_uL, best_uF,
-                               det_probs, copy(ceg.site_names), all_vals)
+    return EnforcementSolution(
+        best_c, best_j, ceg.site_names[best_j], best_uL, best_uF,
+        det_probs, copy(ceg.site_names), all_vals
+    )
 end
 
 """
@@ -437,16 +473,20 @@ Compute the simultaneous-move Nash equilibrium benchmark of a single-patrol
 worst_leader_payoff, best_follower_payoff)` for direct comparison against the Stackelberg
 deterrence optimum.
 """
-function enforcement_nash_benchmark(ceg::ConservationEnforcementGame; tol::Real=1e-9)
+function enforcement_nash_benchmark(ceg::ConservationEnforcementGame; tol::Real = 1.0e-9)
     sg = to_stackelberg_game(ceg)
-    bg = BimatrixGame(sg.leader_payoff, sg.follower_payoff; row_actions=sg.leader_actions,
-                      col_actions=sg.follower_actions, players=(:ranger, :poacher))
+    bg = BimatrixGame(
+        sg.leader_payoff, sg.follower_payoff; row_actions = sg.leader_actions,
+        col_actions = sg.follower_actions, players = (:ranger, :poacher)
+    )
     eqs = mixed_nash_support_enumeration(bg; tol)
     if isempty(eqs)
         eqs = [lemke_howson(bg)]
     end
     uL_vals = Float64[e.payoffs[1] for e in eqs]
     uF_vals = Float64[e.payoffs[2] for e in eqs]
-    return (; equilibria=eqs, best_leader_payoff=maximum(uL_vals),
-            worst_leader_payoff=minimum(uL_vals), best_follower_payoff=maximum(uF_vals))
+    return (;
+        equilibria = eqs, best_leader_payoff = maximum(uL_vals),
+        worst_leader_payoff = minimum(uL_vals), best_follower_payoff = maximum(uF_vals),
+    )
 end

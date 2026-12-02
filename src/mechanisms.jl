@@ -24,8 +24,10 @@ struct ConservationBid
     bid::Float64
     benefit::Float64
     area::Float64
-    function ConservationBid(landowner::Union{Symbol,AbstractString}, true_cost::Real,
-                             bid::Real, benefit::Real; area::Real=1.0)
+    function ConservationBid(
+            landowner::Union{Symbol, AbstractString}, true_cost::Real,
+            bid::Real, benefit::Real; area::Real = 1.0
+        )
         cf = Float64(true_cost)
         bf = Float64(bid)
         ef = Float64(benefit)
@@ -42,8 +44,10 @@ struct ConservationBid
     end
 end
 
-function ConservationBid(; landowner::Union{Symbol,AbstractString}, true_cost::Real,
-                         bid::Real=true_cost, benefit::Real, area::Real=1.0)
+function ConservationBid(;
+        landowner::Union{Symbol, AbstractString}, true_cost::Real,
+        bid::Real = true_cost, benefit::Real, area::Real = 1.0
+    )
     return ConservationBid(landowner, true_cost, bid, benefit; area)
 end
 
@@ -85,27 +89,40 @@ function _validate_bids(bids::AbstractVector{ConservationBid})
     return collect(ConservationBid, bids)
 end
 
-function _build_auction_result(mechanism::Symbol, bids::Vector{ConservationBid},
-                               selected::BitVector, payments::Vector{Float64})
+function _build_auction_result(
+        mechanism::Symbol, bids::Vector{ConservationBid},
+        selected::BitVector, payments::Vector{Float64}
+    )
     n = length(bids)
     winners = Symbol[bids[i].landowner for i in 1:n if selected[i]]
     tot_pay = sum(payments)
     tot_ben = sum(selected[i] ? bids[i].benefit : 0.0 for i in 1:n)
     tot_cost = sum(selected[i] ? bids[i].true_cost : 0.0 for i in 1:n)
     surplus = Float64[payments[i] - (selected[i] ? bids[i].true_cost : 0.0) for i in 1:n]
-    return AuctionResult(mechanism, selected, winners, payments, tot_pay, tot_ben, tot_cost,
-                         surplus, sum(surplus), copy(bids))
+    return AuctionResult(
+        mechanism, selected, winners, payments, tot_pay, tot_ben, tot_cost,
+        surplus, sum(surplus), copy(bids)
+    )
 end
 
-function _solve_vcg_target_milp(bids::Vector{ConservationBid}, target::Float64,
-                                exclude::Int, reserve_cost::Union{Nothing,Float64},
-                                optimizer, silent::Bool)
+function _scalar_objective_value(jm::JuMP.Model)
+    val = JuMP.objective_value(jm)
+    val isa Real ||
+        throw(MechanismError("expected scalar MILP objective value"; reason = :solver_error))
+    return Float64(val)
+end
+
+function _solve_vcg_target_milp(
+        bids::Vector{ConservationBid}, target::Float64,
+        exclude::Int, reserve_cost::Union{Nothing, Float64},
+        optimizer, silent::Bool
+    )
     n = length(bids)
     jm = JuMP.Model(optimizer)
     silent && JuMP.set_silent(jm)
     xv = JuMP.@variable(jm, [1:n], Bin)
     if exclude > 0
-        JuMP.fix(xv[exclude], 0.0; force=true)
+        JuMP.fix(xv[exclude], 0.0; force = true)
     end
     obj = JuMP.AffExpr(0.0)
     ben = JuMP.AffExpr(0.0)
@@ -114,7 +131,7 @@ function _solve_vcg_target_milp(bids::Vector{ConservationBid}, target::Float64,
         JuMP.add_to_expression!(ben, bids[i].benefit, xv[i])
     end
     if reserve_cost !== nothing
-        zv = JuMP.@variable(jm, binary=true)
+        zv = JuMP.@variable(jm, binary = true)
         JuMP.add_to_expression!(obj, reserve_cost, zv)
         JuMP.add_to_expression!(ben, target, zv)
     end
@@ -129,18 +146,20 @@ function _solve_vcg_target_milp(bids::Vector{ConservationBid}, target::Float64,
     for i in 1:n
         sel[i] = JuMP.value(xv[i]) >= 0.5
     end
-    return (; obj_val=Float64(JuMP.objective_value(jm)), selected=sel)
+    return (; obj_val = _scalar_objective_value(jm), selected = sel)
 end
 
-function _solve_vcg_welfare_milp(bids::Vector{ConservationBid}, lambda::Float64,
-                                 exclude::Int, max_winners::Union{Nothing,Int},
-                                 optimizer, silent::Bool)
+function _solve_vcg_welfare_milp(
+        bids::Vector{ConservationBid}, lambda::Float64,
+        exclude::Int, max_winners::Union{Nothing, Int},
+        optimizer, silent::Bool
+    )
     n = length(bids)
     jm = JuMP.Model(optimizer)
     silent && JuMP.set_silent(jm)
     xv = JuMP.@variable(jm, [1:n], Bin)
     if exclude > 0
-        JuMP.fix(xv[exclude], 0.0; force=true)
+        JuMP.fix(xv[exclude], 0.0; force = true)
     end
     if max_winners !== nothing
         cnt = JuMP.AffExpr(0.0)
@@ -163,7 +182,7 @@ function _solve_vcg_welfare_milp(bids::Vector{ConservationBid}, lambda::Float64,
     for i in 1:n
         sel[i] = JuMP.value(xv[i]) >= 0.5
     end
-    return (; obj_val=Float64(JuMP.objective_value(jm)), selected=sel)
+    return (; obj_val = _scalar_objective_value(jm), selected = sel)
 end
 
 """
@@ -188,11 +207,13 @@ Clarke pivot payments.
 Under both modes, truthful bidding `b_i = c_i` is a weakly dominant strategy for every
 landowner regardless of rival bids.
 """
-function reverse_auction_vcg(bids::AbstractVector{ConservationBid}, target_or_value::Real;
-                             optimizer=nothing, mode::Symbol=:target,
-                             reserve_cost::Union{Nothing,Real}=nothing,
-                             max_winners::Union{Nothing,Integer}=nothing,
-                             silent::Bool=true)
+function reverse_auction_vcg(
+        bids::AbstractVector{ConservationBid}, target_or_value::Real;
+        optimizer = nothing, mode::Symbol = :target,
+        reserve_cost::Union{Nothing, Real} = nothing,
+        max_winners::Union{Nothing, Integer} = nothing,
+        silent::Bool = true
+    )
     optimizer === nothing &&
         throw(ArgumentError("reverse_auction_vcg requires a JuMP MILP `optimizer` (for example `optimizer = HiGHS.Optimizer`)"))
     bv = _validate_bids(bids)
@@ -208,8 +229,12 @@ function reverse_auction_vcg(bids::AbstractVector{ConservationBid}, target_or_va
         end
         master = _solve_vcg_target_milp(bv, val, 0, rc, optimizer, silent)
         master === nothing &&
-            throw(MechanismError("conservation target $val is infeasible across all bids (total available benefit = $(sum(b.benefit for b in bv)))";
-                                 reason=:infeasible_target))
+            throw(
+            MechanismError(
+                "conservation target $val is infeasible across all bids (total available benefit = $(sum(b.benefit for b in bv)))";
+                reason = :infeasible_target
+            )
+        )
         sel = master.selected
         w_star = master.obj_val
         payments = zeros(Float64, n)
@@ -217,8 +242,12 @@ function reverse_auction_vcg(bids::AbstractVector{ConservationBid}, target_or_va
             sel[i] || continue
             sub = _solve_vcg_target_milp(bv, val, i, rc, optimizer, silent)
             if sub === nothing
-                throw(MechanismError("landowner :$(bv[i].landowner) is a pivotal monopolist: target $val cannot be satisfied without them; specify `reserve_cost` to cap Clarke pivot payments";
-                                     reason=:pivotal_monopolist))
+                throw(
+                    MechanismError(
+                        "landowner :$(bv[i].landowner) is a pivotal monopolist: target $val cannot be satisfied without them; specify `reserve_cost` to cap Clarke pivot payments";
+                        reason = :pivotal_monopolist
+                    )
+                )
             end
             # p_i = W*_{-i} - (W* - b_i) = b_i + (W*_{-i} - W*)
             payments[i] = max(bv[i].bid, bv[i].bid + (sub.obj_val - w_star))
@@ -231,8 +260,12 @@ function reverse_auction_vcg(bids::AbstractVector{ConservationBid}, target_or_va
         end
         master = _solve_vcg_welfare_milp(bv, val, 0, mw, optimizer, silent)
         master === nothing &&
-            throw(MechanismError("VCG welfare winner-determination MILP failed to solve";
-                                 reason=:infeasible_welfare))
+            throw(
+            MechanismError(
+                "VCG welfare winner-determination MILP failed to solve";
+                reason = :infeasible_welfare
+            )
+        )
         sel = master.selected
         w_star = master.obj_val
         payments = zeros(Float64, n)
@@ -240,8 +273,12 @@ function reverse_auction_vcg(bids::AbstractVector{ConservationBid}, target_or_va
             sel[i] || continue
             sub = _solve_vcg_welfare_milp(bv, val, i, mw, optimizer, silent)
             sub === nothing &&
-                throw(MechanismError("VCG welfare exclusion MILP failed for :$(bv[i].landowner)";
-                                     reason=:infeasible_welfare))
+                throw(
+                MechanismError(
+                    "VCG welfare exclusion MILP failed for :$(bv[i].landowner)";
+                    reason = :infeasible_welfare
+                )
+            )
             # p_i = b_i + (W* - W*_{-i})
             payments[i] = max(bv[i].bid, bv[i].bid + (w_star - sub.obj_val))
         end
@@ -263,9 +300,11 @@ Solve a pay-as-bid (discriminatory) reverse conservation auction under fixed age
 - `mode = :milp` (requires `optimizer`): solves the exact 0–1 knapsack MILP
   `max ∑ e_i x_i` s.t. `∑ b_i x_i ≤ budget`, paying each winner `p_i = b_i`.
 """
-function reverse_auction_discriminatory(bids::AbstractVector{ConservationBid}, budget::Real;
-                                        mode::Symbol=:benefit_cost_ratio, optimizer=nothing,
-                                        silent::Bool=true)
+function reverse_auction_discriminatory(
+        bids::AbstractVector{ConservationBid}, budget::Real;
+        mode::Symbol = :benefit_cost_ratio, optimizer = nothing,
+        silent::Bool = true
+    )
     bv = _validate_bids(bids)
     n = length(bv)
     B = Float64(budget)
@@ -273,14 +312,18 @@ function reverse_auction_discriminatory(bids::AbstractVector{ConservationBid}, b
         throw(ArgumentError("budget must be finite and nonnegative, got $budget"))
 
     if mode === :benefit_cost_ratio
-        order = sort(collect(1:n);
-                     by=i -> (bv[i].bid == 0.0 ? -Inf : -(bv[i].benefit / bv[i].bid),
-                              bv[i].bid, i))
+        order = sort(
+            collect(1:n);
+            by = i -> (
+                bv[i].bid == 0.0 ? -Inf : -(bv[i].benefit / bv[i].bid),
+                bv[i].bid, i,
+            )
+        )
         sel = falses(n)
         payments = zeros(Float64, n)
         spent = 0.0
         for i in order
-            if spent + bv[i].bid <= B + 1e-12
+            if spent + bv[i].bid <= B + 1.0e-12
                 sel[i] = true
                 payments[i] = bv[i].bid
                 spent += bv[i].bid
@@ -304,8 +347,12 @@ function reverse_auction_discriminatory(bids::AbstractVector{ConservationBid}, b
         JuMP.optimize!(jm)
         ts = JuMP.termination_status(jm)
         (ts == JuMP.OPTIMAL || ts == JuMP.LOCALLY_SOLVED) ||
-            throw(MechanismError("discriminatory MILP failed to solve (status: $ts)";
-                                 reason=:milp_failed))
+            throw(
+            MechanismError(
+                "discriminatory MILP failed to solve (status: $ts)";
+                reason = :milp_failed
+            )
+        )
         sel = BitVector(undef, n)
         payments = Vector{Float64}(undef, n)
         for i in 1:n
@@ -348,7 +395,7 @@ struct PESContractMenu
     low_cost_rent::Float64
     high_cost_rent::Float64
     regulator_welfare::Float64
-    first_best_efforts::Tuple{Float64,Float64}
+    first_best_efforts::Tuple{Float64, Float64}
     first_best_welfare::Float64
     efficiency_distortion::Float64
     ic_low_slack::Float64
@@ -375,8 +422,10 @@ The optimal separating menu exhibits **no distortion at the top** (`q_L* = q_L^F
 high-cost landowners (`U_H* = 0`), and strictly positive information rent `U_L* > 0` for
 low-cost landowners.
 """
-function pes_contract_design(; benefit_value::Real, low_cost::Real, high_cost::Real,
-                             prob_low::Real, cost_convexity::Real=2.0)
+function pes_contract_design(;
+        benefit_value::Real, low_cost::Real, high_cost::Real,
+        prob_low::Real, cost_convexity::Real = 2.0
+    )
     v = Float64(benefit_value)
     θL = Float64(low_cost)
     θH = Float64(high_cost)
@@ -419,8 +468,10 @@ function pes_contract_design(; benefit_value::Real, low_cost::Real, high_cost::R
     ir_L = tL - c_fn(qL, θL)
     ir_H = tH - c_fn(qH, θH)
 
-    return PESContractMenu(qL, qH, tL, tH, rent_L, rent_H, w_sb, (qL_fb, qH_fb), w_fb,
-                           w_fb - w_sb, ic_L, ic_H, ir_L, ir_H)
+    return PESContractMenu(
+        qL, qH, tL, tH, rent_L, rent_H, w_sb, (qL_fb, qH_fb), w_fb,
+        w_fb - w_sb, ic_L, ic_H, ir_L, ir_H
+    )
 end
 
 # ------------------------------------------------------------------------------
@@ -468,10 +519,12 @@ where `m_lag = (1 + δ)^T` (`compounding = :discrete`, default) or `exp(δ T)`
 (`compounding = :continuous`) accounts for restoration maturation delay `T = time_lag` at
 ecological discount rate `δ = discount_rate`.
 """
-function biodiversity_offset_ratio(impact_units::Real; equivalence_ratio::Real=1.0,
-                                   time_lag::Real=0.0, discount_rate::Real=0.03,
-                                   failure_prob::Real=0.0, uncertainty_factor::Real=1.0,
-                                   compounding::Symbol=:discrete)
+function biodiversity_offset_ratio(
+        impact_units::Real; equivalence_ratio::Real = 1.0,
+        time_lag::Real = 0.0, discount_rate::Real = 0.03,
+        failure_prob::Real = 0.0, uncertainty_factor::Real = 1.0,
+        compounding::Symbol = :discrete
+    )
     imp = Float64(impact_units)
     req = Float64(equivalence_ratio)
     tl = Float64(time_lag)

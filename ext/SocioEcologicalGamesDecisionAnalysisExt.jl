@@ -3,17 +3,17 @@ module SocioEcologicalGamesDecisionAnalysisExt
 using DecisionAnalysis: DecisionAnalysis
 using LinearAlgebra: dot
 using SocioEcologicalGames: SocioEcologicalGames, CPRSimulation,
-                            ConservationEnforcementGame, EnforcementSolution,
-                            GovernanceAction, NoIntervention, OstromCPRModel,
-                            StackelbergGame, StackelbergSolution, apply_action, outcome,
-                            simulate_cpr, with_parameters
+    ConservationEnforcementGame, EnforcementSolution,
+    GovernanceAction, NoIntervention, OstromCPRModel,
+    StackelbergGame, StackelbergSolution, apply_action, outcome,
+    simulate_cpr, with_parameters
 
 function _normalise_named_pairs(items, label::AbstractString)
     if items isa NamedTuple
         isempty(items) && throw(ArgumentError("$label must not be empty"))
-        return Pair{Symbol,Any}[Symbol(k) => v for (k, v) in pairs(items)]
+        return Pair{Symbol, Any}[Symbol(k) => v for (k, v) in pairs(items)]
     end
-    out = Pair{Symbol,Any}[]
+    out = Pair{Symbol, Any}[]
     for item in items
         item isa Pair ||
             throw(ArgumentError("$label must be a NamedTuple or collection of `name => value` pairs"))
@@ -44,7 +44,7 @@ function _extract_leader_vector(strat, m::Int, action_labels::Vector{Symbol})
         v = zeros(Float64, m)
         v[Int(strat)] = 1.0
         return v
-    elseif strat isa Union{Symbol,AbstractString}
+    elseif strat isa Union{Symbol, AbstractString}
         sym = Symbol(strat)
         idx = findfirst(==(sym), action_labels)
         idx === nothing &&
@@ -77,16 +77,18 @@ end
 function _eval_leader_payoff(ceg::ConservationEnforcementGame, strat, tol::Float64)
     K = length(ceg.site_names)
     c = _extract_leader_vector(strat, K, ceg.site_names)
-    f_vals = Float64[ceg.poacher_reward[j] -
-                     c[j] * ceg.detection_prob[j] *
-                     (ceg.poacher_reward[j] + ceg.poacher_penalty[j]) for j in 1:K]
+    f_vals = Float64[
+        ceg.poacher_reward[j] -
+            c[j] * ceg.detection_prob[j] *
+            (ceg.poacher_reward[j] + ceg.poacher_penalty[j]) for j in 1:K
+    ]
     f_max = maximum(f_vals)
     best_uL = -Inf
     for j in 1:K
         if f_vals[j] >= f_max - tol
             uL = c[j] * ceg.detection_prob[j] *
-                 (ceg.ranger_interdiction_bonus[j] + ceg.ecological_value[j]) -
-                 ceg.ecological_value[j]
+                (ceg.ranger_interdiction_bonus[j] + ceg.ecological_value[j]) -
+                ceg.ecological_value[j]
             if uL > best_uL
                 best_uL = uL
             end
@@ -95,10 +97,14 @@ function _eval_leader_payoff(ceg::ConservationEnforcementGame, strat, tol::Float
     return best_uL
 end
 
-function _stackelberg_decision_problem(strategies, scenarios; belief=nothing,
-                                       baseline::Union{Nothing,Symbol,
-                                                       AbstractString}=nothing,
-                                       tol::Real=1e-9)
+function _stackelberg_decision_problem(
+        strategies, scenarios; belief = nothing,
+        baseline::Union{
+            Nothing, Symbol,
+            AbstractString,
+        } = nothing,
+        tol::Real = 1.0e-9
+    )
     strat_pairs = _normalise_named_pairs(strategies, "strategies")
     sc_pairs = _normalise_named_pairs(scenarios, "scenarios")
     act_names = Symbol[first(p) for p in strat_pairs]
@@ -119,9 +125,9 @@ function _stackelberg_decision_problem(strategies, scenarios; belief=nothing,
 
     pt = DecisionAnalysis.PayoffTable(act_names, sc_names, Q)
     bel = belief === nothing ?
-          DecisionAnalysis.FiniteBelief(sc_names, fill(1.0 / nS, nS)) : belief
+        DecisionAnalysis.FiniteBelief(sc_names, fill(1.0 / nS, nS)) : belief
     base_sym = baseline === nothing ? nothing : Symbol(baseline)
-    return DecisionAnalysis.DecisionProblem(pt, bel; baseline=base_sym)
+    return DecisionAnalysis.DecisionProblem(pt, bel; baseline = base_sym)
 end
 
 function _apply_cpr_action(model::OstromCPRModel, action)
@@ -156,12 +162,16 @@ function _eval_cpr_utility(sim::CPRSimulation, utility)
     return throw(ArgumentError("unsupported utility :$utility; use :final_resource, :final_cooperators, :mean_resource, :mean_cooperators, :mean_welfare, :total_harvest, :cooperation_sustained, or a callable f(sim) -> Real"))
 end
 
-function _governance_decision_problem(model::OstromCPRModel, actions, scenarios;
-                                      utility::Union{Symbol,Function}=:final_resource,
-                                      tspan::Tuple{Real,Real}=(0.0, 200.0), dt::Real=0.05,
-                                      belief=nothing,
-                                      baseline::Union{Nothing,Symbol,
-                                                      AbstractString}=nothing)
+function _governance_decision_problem(
+        model::OstromCPRModel, actions, scenarios;
+        utility::Union{Symbol, Function} = :final_resource,
+        tspan::Tuple{Real, Real} = (0.0, 200.0), dt::Real = 0.05,
+        belief = nothing,
+        baseline::Union{
+            Nothing, Symbol,
+            AbstractString,
+        } = nothing
+    )
     act_pairs = _normalise_named_pairs(actions, "actions")
     sc_pairs = _normalise_named_pairs(scenarios, "scenarios")
     act_names = Symbol[first(p) for p in act_pairs]
@@ -184,9 +194,9 @@ function _governance_decision_problem(model::OstromCPRModel, actions, scenarios;
 
     pt = DecisionAnalysis.PayoffTable(act_names, sc_names, Q)
     bel = belief === nothing ?
-          DecisionAnalysis.FiniteBelief(sc_names, fill(1.0 / nS, nS)) : belief
+        DecisionAnalysis.FiniteBelief(sc_names, fill(1.0 / nS, nS)) : belief
     base_sym = baseline === nothing ? nothing : Symbol(baseline)
-    return DecisionAnalysis.DecisionProblem(pt, bel; baseline=base_sym)
+    return DecisionAnalysis.DecisionProblem(pt, bel; baseline = base_sym)
 end
 
 end # module SocioEcologicalGamesDecisionAnalysisExt

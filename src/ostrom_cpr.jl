@@ -47,12 +47,14 @@ struct OstromCPRModel
     ostracism_threshold::Float64
     adaptation_rate::Float64
     initial_state::Vector{Float64}
-    function OstromCPRModel(; r::Real=0.5, K::Real=100.0, n_users::Real=50.0,
-                            e_c::Real=0.30, e_d::Real=0.85, alpha::Real=0.6,
-                            q::Real=0.042, price::Real=2.0, wage::Real=0.15,
-                            ostracism_max::Real=1.4, ostracism_steepness::Real=6.0,
-                            ostracism_threshold::Real=0.45, adaptation_rate::Real=0.5,
-                            initial_state::AbstractVector{<:Real}=[50.0, 0.7])
+    function OstromCPRModel(;
+            r::Real = 0.5, K::Real = 100.0, n_users::Real = 50.0,
+            e_c::Real = 0.3, e_d::Real = 0.85, alpha::Real = 0.6,
+            q::Real = 0.042, price::Real = 2.0, wage::Real = 0.15,
+            ostracism_max::Real = 1.4, ostracism_steepness::Real = 6.0,
+            ostracism_threshold::Real = 0.45, adaptation_rate::Real = 0.5,
+            initial_state::AbstractVector{<:Real} = [50.0, 0.7]
+        )
         rf = Float64(r)
         Kf = Float64(K)
         Nf = Float64(n_users)
@@ -138,8 +140,10 @@ function cpr_payoffs(model::OstromCPRModel, R::Real, fc::Real)
     pi_c = model.e_c * rent
     omega = cpr_ostracism(model, fcf)
     pi_d = model.e_d * rent - omega
-    return (; cooperator=pi_c, defector=pi_d, ostracism=omega, harvest=H, effort=E,
-            payoff_diff=pi_c - pi_d)
+    return (;
+        cooperator = pi_c, defector = pi_d, ostracism = omega, harvest = H, effort = E,
+        payoff_diff = pi_c - pi_d,
+    )
 end
 
 """
@@ -148,7 +152,7 @@ end
 Evaluate the coupled right-hand side `[dR/dt, df_c/dt]` of an [`OstromCPRModel`](@ref) at
 state `u = [R, f_c]`.
 """
-function cpr_rhs(model::OstromCPRModel, u::AbstractVector{<:Real}, t::Real=0.0)
+function cpr_rhs(model::OstromCPRModel, u::AbstractVector{<:Real}, t::Real = 0.0)
     _ = t
     length(u) == 2 ||
         throw(ArgumentError("OstromCPRModel state u must have length 2, got $(length(u))"))
@@ -186,15 +190,15 @@ function cpr_jacobian(model::OstromCPRModel, u::AbstractVector{<:Real})
     # Delta_pi = omega(fc) - (e_d - e_c) * (p * q * E^(alpha - 1) * R - w)
     omega = cpr_ostracism(model, fc)
     domega_dfc = model.ostracism_max == 0.0 ? 0.0 :
-                 model.ostracism_steepness * omega * (1.0 - omega / model.ostracism_max)
+        model.ostracism_steepness * omega * (1.0 - omega / model.ostracism_max)
     ed_minus_ec = model.e_d - model.e_c
     rent = model.price * model.q * E_am1 * R - model.wage
     dpi = omega - ed_minus_ec * rent
 
     ddpi_dR = -ed_minus_ec * model.price * model.q * E_am1
     ddpi_dfc = domega_dfc -
-               ed_minus_ec * model.price * model.q * (α - 1.0) * E_am2 *
-               dE_dfc * R
+        ed_minus_ec * model.price * model.q * (α - 1.0) * E_am2 *
+        dE_dfc * R
 
     μ = model.adaptation_rate
     j21 = μ * fc * (1.0 - fc) * ddpi_dR
@@ -234,8 +238,10 @@ end
 Integrate an [`OstromCPRModel`](@ref) over `tspan` using built-in fixed-step 4th-order
 Runge–Kutta (RK4) with no external ODE-solver dependency.
 """
-function simulate_cpr(model::OstromCPRModel; tspan::Tuple{Real,Real}=(0.0, 200.0),
-                      dt::Real=0.05, u0::AbstractVector{<:Real}=model.initial_state)
+function simulate_cpr(
+        model::OstromCPRModel; tspan::Tuple{Real, Real} = (0.0, 200.0),
+        dt::Real = 0.05, u0::AbstractVector{<:Real} = model.initial_state
+    )
     t0, tf = Float64(tspan[1]), Float64(tspan[2])
     tf > t0 || throw(ArgumentError("tspan must satisfy t1 > t0, got $tspan"))
     dt > 0 || throw(ArgumentError("dt must be positive, got $dt"))
@@ -266,19 +272,31 @@ function simulate_cpr(model::OstromCPRModel; tspan::Tuple{Real,Real}=(0.0, 200.0
         k == n_steps && break
 
         k1 = cpr_rhs(model, u, t)
-        u2 = Float64[max(0.0, u[1] + 0.5 * h * k1[1]),
-                     clamp(u[2] + 0.5 * h * k1[2], 0.0, 1.0)]
+        u2 = Float64[
+            max(0.0, u[1] + 0.5 * h * k1[1]),
+            clamp(u[2] + 0.5 * h * k1[2], 0.0, 1.0),
+        ]
         k2 = cpr_rhs(model, u2, t + 0.5 * h)
-        u3 = Float64[max(0.0, u[1] + 0.5 * h * k2[1]),
-                     clamp(u[2] + 0.5 * h * k2[2], 0.0, 1.0)]
+        u3 = Float64[
+            max(0.0, u[1] + 0.5 * h * k2[1]),
+            clamp(u[2] + 0.5 * h * k2[2], 0.0, 1.0),
+        ]
         k3 = cpr_rhs(model, u3, t + 0.5 * h)
-        u4 = Float64[max(0.0, u[1] + h * k3[1]),
-                     clamp(u[2] + h * k3[2], 0.0, 1.0)]
+        u4 = Float64[
+            max(0.0, u[1] + h * k3[1]),
+            clamp(u[2] + h * k3[2], 0.0, 1.0),
+        ]
         k4 = cpr_rhs(model, u4, t + h)
-        u = Float64[max(0.0,
-                        u[1] + (h / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1])),
-                    clamp(u[2] + (h / 6.0) * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2]),
-                          0.0, 1.0)]
+        u = Float64[
+            max(
+                0.0,
+                u[1] + (h / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1])
+            ),
+            clamp(
+                u[2] + (h / 6.0) * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2]),
+                0.0, 1.0
+            ),
+        ]
     end
 
     return CPRSimulation(times, res, coop, harv, pc, pd, ost, model)
@@ -315,11 +333,13 @@ function _make_cpr_eq(model::OstromCPRModel, R::Float64, fc::Float64, regime::Sy
     J = cpr_jacobian(model, u)
     ev = ComplexF64.(eigvals(J))
     sa = maximum(real, ev)
-    return CPREquilibrium(u, regime, ev, sa < -1e-9, sa)
+    return CPREquilibrium(u, regime, ev, sa < -1.0e-9, sa)
 end
 
-function _bisect_cpr_root(model::OstromCPRModel, a::Float64, b::Float64, fa::Float64,
-                          tol::Float64)
+function _bisect_cpr_root(
+        model::OstromCPRModel, a::Float64, b::Float64, fa::Float64,
+        tol::Float64
+    )
     lo, hi = a, b
     flo = fa
     for _ in 1:100
@@ -342,7 +362,7 @@ end
 
 function _has_nearby_eq(eqs::Vector{CPREquilibrium}, Rs::Float64, fc_star::Float64)
     for e in eqs
-        if max(abs(e.state[1] - Rs), abs(e.state[2] - fc_star)) <= 1e-6
+        if max(abs(e.state[1] - Rs), abs(e.state[2] - fc_star)) <= 1.0e-6
             return true
         end
     end
@@ -356,7 +376,7 @@ Enumerate every boundary (`f_c = 0`, `f_c = 1`, `R = 0`) and interior (`0 < f_c 
 `R > 0`) equilibrium of `model`, together with exact analytical Jacobian eigenvalues and
 local asymptotic stability flags.
 """
-function cpr_equilibria(model::OstromCPRModel; n_grid::Integer=250, tol::Real=1e-11)
+function cpr_equilibria(model::OstromCPRModel; n_grid::Integer = 250, tol::Real = 1.0e-11)
     n_grid >= 10 || throw(ArgumentError("n_grid must be >= 10, got $n_grid"))
     tol > 0 || throw(ArgumentError("tol must be positive, got $tol"))
     tf = Float64(tol)
@@ -368,16 +388,16 @@ function cpr_equilibria(model::OstromCPRModel; n_grid::Integer=250, tol::Real=1e
 
     # 2. Positive-resource boundary equilibria (fc = 0 and fc = 1)
     R0 = _resource_nullcline(model, 0.0)
-    if R0 > 1e-12
+    if R0 > 1.0e-12
         push!(eqs, _make_cpr_eq(model, R0, 0.0, :full_defection))
     end
     R1 = _resource_nullcline(model, 1.0)
-    if R1 > 1e-12
+    if R1 > 1.0e-12
         push!(eqs, _make_cpr_eq(model, R1, 1.0, :full_cooperation))
     end
 
     # 3. Interior equilibria (0 < fc < 1) along positive resource nullcline R*(fc)
-    grid = range(1e-6, 1.0 - 1e-6; length=Int(n_grid))
+    grid = range(1.0e-6, 1.0 - 1.0e-6; length = Int(n_grid))
     f_prev = cpr_payoffs(model, _resource_nullcline(model, grid[1]), grid[1]).payoff_diff
     for k in 2:length(grid)
         fc_k = grid[k]
@@ -386,13 +406,13 @@ function cpr_equilibria(model::OstromCPRModel; n_grid::Integer=250, tol::Real=1e
         if f_prev == 0.0
             fc_star = grid[k - 1]
             Rs = _resource_nullcline(model, fc_star)
-            if Rs > 1e-12 && !_has_nearby_eq(eqs, Rs, fc_star)
+            if Rs > 1.0e-12 && !_has_nearby_eq(eqs, Rs, fc_star)
                 push!(eqs, _make_cpr_eq(model, Rs, fc_star, :interior))
             end
         elseif (f_prev < 0.0 && f_curr > 0.0) || (f_prev > 0.0 && f_curr < 0.0)
             fc_star = _bisect_cpr_root(model, grid[k - 1], fc_k, f_prev, tf)
             Rs = _resource_nullcline(model, fc_star)
-            if Rs > 1e-12 && !_has_nearby_eq(eqs, Rs, fc_star)
+            if Rs > 1.0e-12 && !_has_nearby_eq(eqs, Rs, fc_star)
                 push!(eqs, _make_cpr_eq(model, Rs, fc_star, :interior))
             end
         end
@@ -427,12 +447,14 @@ struct CPRHysteresisCurve
 end
 
 function _with_ostracism(model::OstromCPRModel, omax::Float64, u0::Vector{Float64})
-    return OstromCPRModel(; r=model.r, K=model.K, n_users=model.n_users, e_c=model.e_c,
-                          e_d=model.e_d, alpha=model.alpha, q=model.q, price=model.price,
-                          wage=model.wage, ostracism_max=omax,
-                          ostracism_steepness=model.ostracism_steepness,
-                          ostracism_threshold=model.ostracism_threshold,
-                          adaptation_rate=model.adaptation_rate, initial_state=u0)
+    return OstromCPRModel(;
+        r = model.r, K = model.K, n_users = model.n_users, e_c = model.e_c,
+        e_d = model.e_d, alpha = model.alpha, q = model.q, price = model.price,
+        wage = model.wage, ostracism_max = omax,
+        ostracism_steepness = model.ostracism_steepness,
+        ostracism_threshold = model.ostracism_threshold,
+        adaptation_rate = model.adaptation_rate, initial_state = u0
+    )
 end
 
 """
@@ -445,9 +467,11 @@ Compute the tipping and hysteresis diagram of `model` as `ostracism_max` sweeps 
 from high cooperation `high_fc`), flagging the bistable parameter window in
 `bistable_mask`.
 """
-function cpr_hysteresis(model::OstromCPRModel, ostracism_grid::AbstractVector{<:Real};
-                        tspan::Tuple{Real,Real}=(0.0, 250.0), dt::Real=0.05,
-                        low_fc::Real=0.05, high_fc::Real=0.95)
+function cpr_hysteresis(
+        model::OstromCPRModel, ostracism_grid::AbstractVector{<:Real};
+        tspan::Tuple{Real, Real} = (0.0, 250.0), dt::Real = 0.05,
+        low_fc::Real = 0.05, high_fc::Real = 0.95
+    )
     vals = sort(Float64.(ostracism_grid))
     m = length(vals)
     m >= 2 || throw(ArgumentError("ostracism_grid must have at least 2 points"))
@@ -465,21 +489,23 @@ function cpr_hysteresis(model::OstromCPRModel, ostracism_grid::AbstractVector{<:
     u_fwd = Float64[max(1.0, _resource_nullcline(model, Float64(low_fc))), Float64(low_fc)]
     for k in 1:m
         # Keep a tiny interior perturbation so an unstable boundary can be escaped
-        u_start = Float64[max(1e-3, u_fwd[1]), clamp(u_fwd[2], 0.01, 0.99)]
+        u_start = Float64[max(1.0e-3, u_fwd[1]), clamp(u_fwd[2], 0.01, 0.99)]
         mk = _with_ostracism(model, vals[k], u_start)
-        sim = simulate_cpr(mk; tspan, dt, u0=u_start)
+        sim = simulate_cpr(mk; tspan, dt, u0 = u_start)
         u_fwd = Float64[sim.resource[end], sim.cooperators[end]]
         fwd_R[k] = u_fwd[1]
         fwd_fc[k] = u_fwd[2]
     end
 
     # Backward continuation (high-cooperation start -> decreasing ostracism)
-    u_bwd = Float64[max(1.0, _resource_nullcline(model, Float64(high_fc))),
-                    Float64(high_fc)]
+    u_bwd = Float64[
+        max(1.0, _resource_nullcline(model, Float64(high_fc))),
+        Float64(high_fc),
+    ]
     for k in m:-1:1
-        u_start = Float64[max(1e-3, u_bwd[1]), clamp(u_bwd[2], 0.01, 0.99)]
+        u_start = Float64[max(1.0e-3, u_bwd[1]), clamp(u_bwd[2], 0.01, 0.99)]
         mk = _with_ostracism(model, vals[k], u_start)
-        sim = simulate_cpr(mk; tspan, dt, u0=u_start)
+        sim = simulate_cpr(mk; tspan, dt, u0 = u_start)
         u_bwd = Float64[sim.resource[end], sim.cooperators[end]]
         bwd_R[k] = u_bwd[1]
         bwd_fc[k] = u_bwd[2]

@@ -45,8 +45,8 @@ Optional weak-dependency extensions connect to `DecisionAnalysis`, `ResilienceCo
 module SocioEcologicalGames
 
 import EcologicalInterfaces: with_parameters, apply_action, simulate, outcome,
-                             parameter_draws, draw_weights, AbstractEcologicalAction,
-                             NoIntervention, no_intervention
+    parameter_draws, draw_weights, AbstractEcologicalAction,
+    NoIntervention, no_intervention
 using JuMP: JuMP
 using LinearAlgebra: Symmetric, dot, eigen, eigvals, issuccess, lu, norm, svdvals
 using Logging: @warn
@@ -56,54 +56,54 @@ using Tables: Tables
 
 # Domain exceptions
 export GameTheoryError, InfeasibleCoreError, MechanismError, EquilibriumError,
-       MissingGameExtensionError
+    MissingGameExtensionError
 
 # Re-exported EcologicalInterfaces adapter verbs & traits
 export with_parameters, apply_action, simulate, outcome, parameter_draws, draw_weights,
-       AbstractEcologicalAction, NoIntervention, no_intervention
+    AbstractEcologicalAction, NoIntervention, no_intervention
 
 # Non-cooperative normal-form & evolutionary games
 export BimatrixGame, NormalFormGame, NashEquilibrium, ReplicatorSimulation,
-       expected_payoffs, best_responses, is_nash_equilibrium, pure_nash_equilibria,
-       mixed_nash_support_enumeration, lemke_howson, social_welfare,
-       optimal_social_welfare, price_of_anarchy, price_of_stability,
-       replicator_rhs, simulate_replicator, is_ess, find_ess
+    expected_payoffs, best_responses, is_nash_equilibrium, pure_nash_equilibria,
+    mixed_nash_support_enumeration, lemke_howson, social_welfare,
+    optimal_social_welfare, price_of_anarchy, price_of_stability,
+    replicator_rhs, simulate_replicator, is_ess, find_ess
 
 # Stackelberg leader–follower & conservation enforcement games
 export StackelbergGame, StackelbergSolution, ConservationEnforcementGame,
-       EnforcementSolution, stackelberg_subproblem, solve_stackelberg,
-       solve_stackelberg_pure, to_stackelberg_game, solve_enforcement_game,
-       enforcement_nash_benchmark
+    EnforcementSolution, stackelberg_subproblem, solve_stackelberg,
+    solve_stackelberg_pure, to_stackelberg_game, solve_enforcement_game,
+    enforcement_nash_benchmark
 
 # Transboundary dynamic & stochastic resource games
 export GreatFishWarModel, FishWarEquilibrium, FishWarSimulation, DiscreteMarkovGame,
-       MarkovGameSolution, solve_fish_war, fish_war_value, simulate_fish_war,
-       solve_markov_game, discretize_fish_war_game
+    MarkovGameSolution, solve_fish_war, fish_war_value, simulate_fish_war,
+    solve_markov_game, discretize_fish_war_game
 
 # Cooperative games & conservation cost-sharing
 export CooperativeGame, CoreResult, NashBargainingSolution, coalition_ordering,
-       coalition_value, characteristic_vector, cost_savings_game, shapley_value,
-       banzhaf_index, is_superadditive, is_convex_game, core_membership, in_core,
-       solve_core_allocation, nucleolus, nash_bargaining
+    coalition_value, characteristic_vector, cost_savings_game, shapley_value,
+    banzhaf_index, is_superadditive, is_convex_game, core_membership, in_core,
+    solve_core_allocation, nucleolus, nash_bargaining
 
 # Ostrom CPR & social-norm dynamics
 export OstromCPRModel, CPRSimulation, CPREquilibrium, CPRHysteresisCurve,
-       cpr_ostracism, cpr_payoffs, cpr_rhs, cpr_jacobian, simulate_cpr,
-       cpr_equilibria, cpr_hysteresis
+    cpr_ostracism, cpr_payoffs, cpr_rhs, cpr_jacobian, simulate_cpr,
+    cpr_equilibria, cpr_hysteresis
 
 # Conservation mechanism design: VCG/discriminatory reverse auctions, PES & offsets
 export ConservationBid, AuctionResult, PESContractMenu, BiodiversityOffsetResult,
-       reverse_auction_vcg, reverse_auction_discriminatory, pes_contract_design,
-       biodiversity_offset_ratio
+    reverse_auction_vcg, reverse_auction_discriminatory, pes_contract_design,
+    biodiversity_offset_ratio
 
 # Outranking MCDA & multi-stakeholder social choice
 export PROMETHEEResult, ELECTREResult, SocialChoiceResult, promethee, electre_i,
-       pairwise_preferences, pairwise_preferences_from_scores, condorcet_winner,
-       borda_count, schulze_ranking
+    pairwise_preferences, pairwise_preferences_from_scores, condorcet_winner,
+    borda_count, schulze_ranking
 
 # Adapter actions & weak-dependency extension entry points
 export GovernanceAction, stackelberg_decision_problem, governance_decision_problem,
-       fishery_game_to_mdp
+    fishery_game_to_mdp
 
 include("errors.jl")
 include("normal_form.jl")

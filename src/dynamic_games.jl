@@ -21,8 +21,10 @@ struct GreatFishWarModel
     alpha::Float64
     beta::Vector{Float64}
     player_names::Vector{Symbol}
-    function GreatFishWarModel(alpha::Real, beta::AbstractVector{<:Real};
-                               player_names=nothing)
+    function GreatFishWarModel(
+            alpha::Real, beta::AbstractVector{<:Real};
+            player_names = nothing
+        )
         N = length(beta)
         N >= 1 || throw(ArgumentError("GreatFishWarModel requires at least 1 player"))
         af = Float64(alpha)
@@ -36,8 +38,10 @@ struct GreatFishWarModel
     end
 end
 
-function GreatFishWarModel(n_players::Integer, alpha::Real, beta::Real;
-                           player_names=nothing)
+function GreatFishWarModel(
+        n_players::Integer, alpha::Real, beta::Real;
+        player_names = nothing
+    )
     n_players >= 1 || throw(ArgumentError("n_players must be >= 1, got $n_players"))
     return GreatFishWarModel(alpha, fill(Float64(beta), Int(n_players)); player_names)
 end
@@ -106,8 +110,10 @@ For symmetric discount factor `β`:
 When countries have heterogeneous discount factors `β_i`, `coop_beta` sets the common
 planner discount factor (defaulting to `mean(model.beta)`).
 """
-function solve_fish_war(model::GreatFishWarModel;
-                        coop_beta::Union{Nothing,Real}=nothing)
+function solve_fish_war(
+        model::GreatFishWarModel;
+        coop_beta::Union{Nothing, Real} = nothing
+    )
     N = model.n_players
     α = model.alpha
     β = model.beta
@@ -123,8 +129,10 @@ function solve_fish_war(model::GreatFishWarModel;
     x_ne = γ_ne^exp_ss
     y_ne = (1.0 - γ_ne) * x_ne
 
-    B_ne = Float64[(log(θ_ne[i]) + (α * β[i] * A[i]) * log(γ_ne)) / (1.0 - β[i])
-                   for i in 1:N]
+    B_ne = Float64[
+        (log(θ_ne[i]) + (α * β[i] * A[i]) * log(γ_ne)) / (1.0 - β[i])
+            for i in 1:N
+    ]
 
     # Cooperative planner benchmark (symmetric sharing of optimal aggregate harvest)
     β_c = coop_beta === nothing ? mean(β) : Float64(coop_beta)
@@ -136,16 +144,20 @@ function solve_fish_war(model::GreatFishWarModel;
     y_coop = (1.0 - γ_coop) * x_coop
 
     # Evaluate cooperative path value using each country's own discount factor β_i
-    B_coop = Float64[(log(θ_coop[i]) + (α * β[i] * A[i]) * log(γ_coop)) / (1.0 - β[i])
-                     for i in 1:N]
+    B_coop = Float64[
+        (log(θ_coop[i]) + (α * β[i] * A[i]) * log(γ_coop)) / (1.0 - β[i])
+            for i in 1:N
+    ]
 
     w_gap = B_coop .- B_ne
     β_bar = mean(β)
     w_diss = exp(-(1.0 - β_bar) * mean(w_gap))
 
-    return FishWarEquilibrium(model, θ_ne, γ_ne, x_ne, y_ne, A, B_ne, θ_coop, γ_coop,
-                              x_coop, y_coop, copy(A), B_coop, x_ne / x_coop, y_ne / y_coop,
-                              w_gap, w_diss)
+    return FishWarEquilibrium(
+        model, θ_ne, γ_ne, x_ne, y_ne, A, B_ne, θ_coop, γ_coop,
+        x_coop, y_coop, copy(A), B_coop, x_ne / x_coop, y_ne / y_coop,
+        w_gap, w_diss
+    )
 end
 
 """
@@ -155,17 +167,21 @@ Evaluate the exact analytical infinite-horizon discounted utility vector `V(x0)`
 [`FishWarEquilibrium`](@ref) at initial biomass `x0 > 0` under `regime = :nash` or
 `regime = :cooperative`.
 """
-function fish_war_value(eq::FishWarEquilibrium, x0::Real; regime::Symbol=:nash)
+function fish_war_value(eq::FishWarEquilibrium, x0::Real; regime::Symbol = :nash)
     xf = Float64(x0)
     (isfinite(xf) && xf > 0.0) ||
         throw(ArgumentError("initial biomass x0 must be finite and positive, got $x0"))
     lx = log(xf)
     if regime === :nash
-        return Float64[eq.nash_value_slope[i] * lx + eq.nash_value_intercept[i]
-                       for i in 1:(eq.model.n_players)]
+        return Float64[
+            eq.nash_value_slope[i] * lx + eq.nash_value_intercept[i]
+                for i in 1:(eq.model.n_players)
+        ]
     elseif regime === :cooperative
-        return Float64[eq.coop_value_slope[i] * lx + eq.coop_value_intercept[i]
-                       for i in 1:(eq.model.n_players)]
+        return Float64[
+            eq.coop_value_slope[i] * lx + eq.coop_value_intercept[i]
+                for i in 1:(eq.model.n_players)
+        ]
     end
     return throw(ArgumentError("regime must be :nash or :cooperative, got :$regime"))
 end
@@ -199,9 +215,11 @@ Simulate the discrete-time Levhari–Mirman stock dynamics `x_{t+1} = (x_t - ∑
 `horizon` periods under `:nash` MPNE harvest fractions, `:cooperative` planner harvest
 fractions, or custom `harvest_rates` (a length-`N` vector with `sum(harvest_rates) < 1`).
 """
-function simulate_fish_war(model::GreatFishWarModel; x0::Real=0.5, horizon::Integer=50,
-                           regime::Symbol=:nash,
-                           harvest_rates::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function simulate_fish_war(
+        model::GreatFishWarModel; x0::Real = 0.5, horizon::Integer = 50,
+        regime::Symbol = :nash,
+        harvest_rates::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     xf = Float64(x0)
     (isfinite(xf) && xf > 0.0) ||
         throw(ArgumentError("initial biomass x0 must be finite and positive, got $x0"))
@@ -273,20 +291,26 @@ struct DiscreteMarkovGame
     states::Vector{Symbol}
     actions_1::Vector{Symbol}
     actions_2::Vector{Symbol}
-    transitions::Array{Float64,4}
-    rewards_1::Array{Float64,3}
-    rewards_2::Array{Float64,3}
+    transitions::Array{Float64, 4}
+    rewards_1::Array{Float64, 3}
+    rewards_2::Array{Float64, 3}
     discount::Float64
-    players::Tuple{Symbol,Symbol}
-    function DiscreteMarkovGame(states::AbstractVector, actions_1::AbstractVector,
-                                actions_2::AbstractVector,
-                                transitions::AbstractArray{<:Real,4},
-                                rewards_1::AbstractArray{<:Real,3},
-                                rewards_2::AbstractArray{<:Real,3};
-                                discount::Real=0.95,
-                                players::Tuple{Union{Symbol,AbstractString},
-                                               Union{Symbol,AbstractString}}=(:player_1,
-                                                                              :player_2))
+    players::Tuple{Symbol, Symbol}
+    function DiscreteMarkovGame(
+            states::AbstractVector, actions_1::AbstractVector,
+            actions_2::AbstractVector,
+            transitions::AbstractArray{<:Real, 4},
+            rewards_1::AbstractArray{<:Real, 3},
+            rewards_2::AbstractArray{<:Real, 3};
+            discount::Real = 0.95,
+            players::Tuple{
+                Union{Symbol, AbstractString},
+                Union{Symbol, AbstractString},
+            } = (
+                :player_1,
+                :player_2,
+            )
+        )
         st = _check_unique_symbols(states, "s", length(states), "states")
         a1 = _check_unique_symbols(actions_1, "a1", length(actions_1), "actions_1")
         a2 = _check_unique_symbols(actions_2, "a2", length(actions_2), "actions_2")
@@ -299,17 +323,17 @@ struct DiscreteMarkovGame
             throw(ArgumentError("rewards_1 must have size ($S, $m, $n), got $(size(rewards_1))"))
         size(rewards_2) == (S, m, n) ||
             throw(ArgumentError("rewards_2 must have size ($S, $m, $n), got $(size(rewards_2))"))
-        Tf = Array{Float64,4}(transitions)
-        R1 = Array{Float64,3}(rewards_1)
-        R2 = Array{Float64,3}(rewards_2)
+        Tf = Array{Float64, 4}(transitions)
+        R1 = Array{Float64, 3}(rewards_1)
+        R2 = Array{Float64, 3}(rewards_2)
         all(isfinite, Tf) || throw(ArgumentError("transitions must be finite"))
         all(isfinite, R1) || throw(ArgumentError("rewards_1 must be finite"))
         all(isfinite, R2) || throw(ArgumentError("rewards_2 must be finite"))
         for s in 1:S, i in 1:m, j in 1:n
             col = view(Tf, :, s, i, j)
-            all(v -> v >= -1e-12, col) ||
+            all(v -> v >= -1.0e-12, col) ||
                 throw(ArgumentError("transitions contains negative probabilities at (s=$s, a1=$i, a2=$j)"))
-            abs(sum(col) - 1.0) <= 1e-8 ||
+            abs(sum(col) - 1.0) <= 1.0e-8 ||
                 throw(ArgumentError("transition column at (s=$s, a1=$i, a2=$j) sums to $(sum(col)), expected 1.0"))
         end
         γ = Float64(discount)
@@ -344,13 +368,15 @@ struct MarkovGameSolution
     bellman_residual::Float64
 end
 
-function _select_stage_equilibrium(bg::BimatrixGame, selector::Symbol,
-                                   prev_p1::AbstractVector{Float64},
-                                   prev_p2::AbstractVector{Float64})
+function _select_stage_equilibrium(
+        bg::BimatrixGame, selector::Symbol,
+        prev_p1::AbstractVector{Float64},
+        prev_p2::AbstractVector{Float64}
+    )
     if selector === :lemke_howson
         return lemke_howson(bg)
     end
-    eqs = mixed_nash_support_enumeration(bg; tol=1e-9)
+    eqs = mixed_nash_support_enumeration(bg; tol = 1.0e-9)
     if isempty(eqs)
         return lemke_howson(bg)
     end
@@ -358,19 +384,19 @@ function _select_stage_equilibrium(bg::BimatrixGame, selector::Symbol,
         sym_eqs = NashEquilibrium[]
         for e in eqs
             if length(e.strategies[1]) == length(e.strategies[2]) &&
-               norm(e.strategies[1] - e.strategies[2], Inf) <= 1e-6
+                    norm(e.strategies[1] - e.strategies[2], Inf) <= 1.0e-6
                 push!(sym_eqs, e)
             end
         end
         pool = isempty(sym_eqs) ? eqs : sym_eqs
         best = pool[1]
         best_dist = norm(best.strategies[1] - prev_p1, Inf) +
-                    norm(best.strategies[2] - prev_p2, Inf)
+            norm(best.strategies[2] - prev_p2, Inf)
         for e in pool
             dist = norm(e.strategies[1] - prev_p1, Inf) +
-                   norm(e.strategies[2] - prev_p2, Inf)
-            if (e.welfare > best.welfare + 1e-7) ||
-               (abs(e.welfare - best.welfare) <= 1e-7 && dist < best_dist - 1e-9)
+                norm(e.strategies[2] - prev_p2, Inf)
+            if (e.welfare > best.welfare + 1.0e-7) ||
+                    (abs(e.welfare - best.welfare) <= 1.0e-7 && dist < best_dist - 1.0e-9)
                 best = e
                 best_dist = dist
             end
@@ -380,13 +406,13 @@ function _select_stage_equilibrium(bg::BimatrixGame, selector::Symbol,
 
     best = eqs[1]
     best_dist = norm(best.strategies[1] - prev_p1, Inf) +
-                norm(best.strategies[2] - prev_p2, Inf)
+        norm(best.strategies[2] - prev_p2, Inf)
     if selector === :welfare
         for e in eqs
             dist = norm(e.strategies[1] - prev_p1, Inf) +
-                   norm(e.strategies[2] - prev_p2, Inf)
-            if (e.welfare > best.welfare + 1e-7) ||
-               (abs(e.welfare - best.welfare) <= 1e-7 && dist < best_dist - 1e-9)
+                norm(e.strategies[2] - prev_p2, Inf)
+            if (e.welfare > best.welfare + 1.0e-7) ||
+                    (abs(e.welfare - best.welfare) <= 1.0e-7 && dist < best_dist - 1.0e-9)
                 best = e
                 best_dist = dist
             end
@@ -394,21 +420,21 @@ function _select_stage_equilibrium(bg::BimatrixGame, selector::Symbol,
     elseif selector === :proximal
         for e in eqs
             dist = norm(e.strategies[1] - prev_p1, Inf) +
-                   norm(e.strategies[2] - prev_p2, Inf)
-            if dist < best_dist - 1e-9
+                norm(e.strategies[2] - prev_p2, Inf)
+            if dist < best_dist - 1.0e-9
                 best = e
                 best_dist = dist
             end
         end
     elseif selector === :player1
         for e in eqs
-            if e.payoffs[1] > best.payoffs[1] + 1e-9
+            if e.payoffs[1] > best.payoffs[1] + 1.0e-9
                 best = e
             end
         end
     elseif selector === :player2
         for e in eqs
-            if e.payoffs[2] > best.payoffs[2] + 1e-9
+            if e.payoffs[2] > best.payoffs[2] + 1.0e-9
                 best = e
             end
         end
@@ -431,9 +457,11 @@ selecting an equilibrium according to `equilibrium_selector` (`:welfare`, `:symm
 `:proximal`, `:player1`, `:player2`, or `:lemke_howson`) and updating `V` with relaxation
 factor `damping ∈ (0, 1]`.
 """
-function solve_markov_game(game::DiscreteMarkovGame; tol::Real=1e-8,
-                           max_iter::Integer=500, damping::Real=0.5,
-                           equilibrium_selector::Symbol=:welfare)
+function solve_markov_game(
+        game::DiscreteMarkovGame; tol::Real = 1.0e-8,
+        max_iter::Integer = 500, damping::Real = 0.5,
+        equilibrium_selector::Symbol = :welfare
+    )
     tol > 0 || throw(ArgumentError("tol must be positive, got $tol"))
     max_iter >= 1 || throw(ArgumentError("max_iter must be >= 1, got $max_iter"))
     η = Float64(damping)
@@ -474,10 +502,14 @@ function solve_markov_game(game::DiscreteMarkovGame; tol::Real=1e-8,
                 Q1[i, j] = game.rewards_1[s, i, j] + γ * ev1
                 Q2[i, j] = game.rewards_2[s, i, j] + γ * ev2
             end
-            bg = BimatrixGame(Q1, Q2; row_actions=game.actions_1,
-                              col_actions=game.actions_2, players=game.players)
-            eq = _select_stage_equilibrium(bg, equilibrium_selector, view(P1, s, :),
-                                           view(P2, s, :))
+            bg = BimatrixGame(
+                Q1, Q2; row_actions = game.actions_1,
+                col_actions = game.actions_2, players = game.players
+            )
+            eq = _select_stage_equilibrium(
+                bg, equilibrium_selector, view(P1, s, :),
+                view(P2, s, :)
+            )
             V1_target[s] = eq.payoffs[1]
             V2_target[s] = eq.payoffs[2]
             P1[s, :] .= eq.strategies[1]
@@ -500,8 +532,10 @@ function solve_markov_game(game::DiscreteMarkovGame; tol::Real=1e-8,
 end
 
 # Linearly distribute probability mass of continuous x_next onto sorted grid `grid`.
-function _grid_interpolation_weights!(col::AbstractVector{Float64}, x_next::Float64,
-                                      grid::Vector{Float64}, weight::Float64)
+function _grid_interpolation_weights!(
+        col::AbstractVector{Float64}, x_next::Float64,
+        grid::Vector{Float64}, weight::Float64
+    )
     S = length(grid)
     if x_next <= grid[1]
         col[1] += weight
@@ -533,13 +567,15 @@ Gauss–Hermite shocks `exp(±√3 σ)` (weights `1/6, 2/3, 1/6`), matching exac
 variance of log-normal recruitment variability while remaining deterministic and
 reproducible.
 """
-function discretize_fish_war_game(model::GreatFishWarModel;
-                                  biomass_grid::AbstractVector{<:Real}=collect(0.05:0.05:1.0),
-                                  harvest_fractions::AbstractVector{<:Real}=collect(0.10:0.10:0.45),
-                                  process_noise::Real=0.0)
+function discretize_fish_war_game(
+        model::GreatFishWarModel;
+        biomass_grid::AbstractVector{<:Real} = collect(0.05:0.05:1.0),
+        harvest_fractions::AbstractVector{<:Real} = collect(0.1:0.1:0.45),
+        process_noise::Real = 0.0
+    )
     model.n_players == 2 ||
         throw(ArgumentError("discretize_fish_war_game requires a 2-player GreatFishWarModel, got $(model.n_players)"))
-    abs(model.beta[1] - model.beta[2]) <= 1e-12 ||
+    abs(model.beta[1] - model.beta[2]) <= 1.0e-12 ||
         throw(ArgumentError("discretize_fish_war_game requires equal discount factors for both players"))
     grid = sort(Float64.(biomass_grid))
     S = length(grid)
@@ -559,8 +595,8 @@ function discretize_fish_war_game(model::GreatFishWarModel;
     states = Symbol[Symbol("x_", i) for i in 1:S]
     acts = Symbol[Symbol("h_", round(Int, 1000 * hgrid[i])) for i in 1:m]
     T = zeros(Float64, S, S, m, m)
-    R1 = Array{Float64,3}(undef, S, m, m)
-    R2 = Array{Float64,3}(undef, S, m, m)
+    R1 = Array{Float64, 3}(undef, S, m, m)
+    R2 = Array{Float64, 3}(undef, S, m, m)
 
     # 3-point Gauss-Hermite nodes for zero-mean, variance-σ² log-normal shock (exact mean 1)
     shocks, weights = if σ == 0.0
@@ -577,7 +613,7 @@ function discretize_fish_war_game(model::GreatFishWarModel;
         c2 = hgrid[j] * x
         R1[s, i, j] = log(c1)
         R2[s, i, j] = log(c2)
-        esc = max(1e-12, x - c1 - c2)
+        esc = max(1.0e-12, x - c1 - c2)
         x_det = esc^model.alpha
         col = view(T, :, s, i, j)
         for q in eachindex(shocks)
@@ -585,7 +621,9 @@ function discretize_fish_war_game(model::GreatFishWarModel;
         end
     end
 
-    return DiscreteMarkovGame(states, acts, copy(acts), T, R1, R2;
-                              discount=model.beta[1],
-                              players=(model.player_names[1], model.player_names[2]))
+    return DiscreteMarkovGame(
+        states, acts, copy(acts), T, R1, R2;
+        discount = model.beta[1],
+        players = (model.player_names[1], model.player_names[2])
+    )
 end

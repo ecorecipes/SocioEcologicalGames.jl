@@ -2,11 +2,13 @@ module SocioEcologicalGamesAdaptiveManagementExt
 
 using AdaptiveManagement: AdaptiveManagement, EcologicalMDP
 using SocioEcologicalGames: SocioEcologicalGames, DiscreteMarkovGame, GreatFishWarModel,
-                            MarkovGameSolution, solve_fish_war
+    MarkovGameSolution, solve_fish_war
 using Statistics: mean
 
-function _interp_col!(col::AbstractVector{Float64}, x_next::Float64,
-                      grid::Vector{Float64}, weight::Float64)
+function _interp_col!(
+        col::AbstractVector{Float64}, x_next::Float64,
+        grid::Vector{Float64}, weight::Float64
+    )
     S = length(grid)
     if x_next <= grid[1]
         col[1] += weight
@@ -22,14 +24,16 @@ function _interp_col!(col::AbstractVector{Float64}, x_next::Float64,
     return nothing
 end
 
-function _fishery_game_to_mdp(model::GreatFishWarModel;
-                              biomass_grid::AbstractVector{<:Real}=collect(0.05:0.05:1.0),
-                              harvest_fractions::AbstractVector{<:Real}=collect(0.05:0.05:0.85),
-                              mode::Symbol=:cooperative,
-                              opponent_harvest_rate::Union{Nothing,Real}=nothing,
-                              per_player::Bool=true, process_noise::Real=0.0,
-                              horizon::Union{Nothing,Integer}=nothing,
-                              baseline::Union{Nothing,Symbol}=nothing)
+function _fishery_game_to_mdp(
+        model::GreatFishWarModel;
+        biomass_grid::AbstractVector{<:Real} = collect(0.05:0.05:1.0),
+        harvest_fractions::AbstractVector{<:Real} = collect(0.05:0.05:0.85),
+        mode::Symbol = :cooperative,
+        opponent_harvest_rate::Union{Nothing, Real} = nothing,
+        per_player::Bool = true, process_noise::Real = 0.0,
+        horizon::Union{Nothing, Integer} = nothing,
+        baseline::Union{Nothing, Symbol} = nothing
+    )
     grid = sort(Float64.(biomass_grid))
     S = length(grid)
     S >= 2 || throw(ArgumentError("biomass_grid must have at least 2 points"))
@@ -55,7 +59,7 @@ function _fishery_game_to_mdp(model::GreatFishWarModel;
             0.0
         else
             r_opp = opponent_harvest_rate === nothing ?
-                    mean(view(eq.nash_harvest_rates, 2:N)) : Float64(opponent_harvest_rate)
+                mean(view(eq.nash_harvest_rates, 2:N)) : Float64(opponent_harvest_rate)
             (isfinite(r_opp) && 0.0 <= r_opp < 1.0) ||
                 throw(ArgumentError("opponent_harvest_rate must lie in [0, 1), got $r_opp"))
             (N - 1) * r_opp
@@ -102,13 +106,15 @@ function _fishery_game_to_mdp(model::GreatFishWarModel;
     end
 
     disc = mode === :cooperative ? mean(model.beta) : model.beta[1]
-    return EcologicalMDP(states, actions, Ts, R; discount=disc, horizon, baseline)
+    return EcologicalMDP(states, actions, Ts, R; discount = disc, horizon, baseline)
 end
 
-function _markov_game_to_mdp(game::DiscreteMarkovGame; mode::Symbol=:best_response,
-                             player::Integer=1, opponent_policy=nothing,
-                             horizon::Union{Nothing,Integer}=nothing,
-                             baseline::Union{Nothing,Symbol}=nothing)
+function _markov_game_to_mdp(
+        game::DiscreteMarkovGame; mode::Symbol = :best_response,
+        player::Integer = 1, opponent_policy = nothing,
+        horizon::Union{Nothing, Integer} = nothing,
+        baseline::Union{Nothing, Symbol} = nothing
+    )
     S = length(game.states)
     m = length(game.actions_1)
     n = length(game.actions_2)
@@ -128,8 +134,10 @@ function _markov_game_to_mdp(game::DiscreteMarkovGame; mode::Symbol=:best_respon
                 Ts[idx][:, s] .= view(game.transitions, :, s, i, j)
             end
         end
-        return EcologicalMDP(game.states, actions, Ts, R; discount=game.discount, horizon,
-                             baseline)
+        return EcologicalMDP(
+            game.states, actions, Ts, R; discount = game.discount, horizon,
+            baseline
+        )
     elseif mode === :best_response
         (player == 1 || player == 2) ||
             throw(ArgumentError("player must be 1 or 2, got $player"))
@@ -163,8 +171,10 @@ function _markov_game_to_mdp(game::DiscreteMarkovGame; mode::Symbol=:best_respon
                 end
             end
         end
-        return EcologicalMDP(game.states, actions, Ts, R; discount=game.discount, horizon,
-                             baseline)
+        return EcologicalMDP(
+            game.states, actions, Ts, R; discount = game.discount, horizon,
+            baseline
+        )
     end
     return throw(ArgumentError("mode must be :best_response or :cooperative, got :$mode"))
 end

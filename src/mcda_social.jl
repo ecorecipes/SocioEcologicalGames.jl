@@ -97,12 +97,14 @@ thresholds `q < p`), or `:gaussian` (Type VI, inflection parameter `p = σ`). Pa
 
 Net flows identically satisfy `sum(result.phi_net) == 0`.
 """
-function promethee(decision_matrix::AbstractMatrix{<:Real}, weights::AbstractVector{<:Real};
-                   preference_fn::Union{Symbol,AbstractVector{Symbol}}=:usual,
-                   q::Union{Real,AbstractVector{<:Real}}=0.0,
-                   p::Union{Real,Symbol,AbstractVector{<:Real}}=1.0,
-                   maximize::Union{Bool,AbstractVector{Bool}}=true,
-                   alternatives=nothing, criteria=nothing, tol::Real=1e-12)
+function promethee(
+        decision_matrix::AbstractMatrix{<:Real}, weights::AbstractVector{<:Real};
+        preference_fn::Union{Symbol, AbstractVector{Symbol}} = :usual,
+        q::Union{Real, AbstractVector{<:Real}} = 0.0,
+        p::Union{Real, Symbol, AbstractVector{<:Real}} = 1.0,
+        maximize::Union{Bool, AbstractVector{Bool}} = true,
+        alternatives = nothing, criteria = nothing, tol::Real = 1.0e-12
+    )
     m, c = size(decision_matrix)
     (m >= 2 && c >= 1) ||
         throw(ArgumentError("decision_matrix must have at least 2 alternatives and 1 criterion, got $(size(decision_matrix))"))
@@ -112,7 +114,7 @@ function promethee(decision_matrix::AbstractMatrix{<:Real}, weights::AbstractVec
     fns = Symbol[_expand_per_criterion(preference_fn, c, "preference_fn")...]
     qs = Float64[_expand_per_criterion(q, c, "q")...]
     ps = if p === :range
-        Float64[max(1e-15, maximum(view(M, :, j)) - minimum(view(M, :, j))) for j in 1:c]
+        Float64[max(1.0e-15, maximum(view(M, :, j)) - minimum(view(M, :, j))) for j in 1:c]
     elseif p isa Symbol
         throw(ArgumentError("symbolic p must be :range, got :$p"))
     else
@@ -143,7 +145,7 @@ function promethee(decision_matrix::AbstractMatrix{<:Real}, weights::AbstractVec
     phi_minus = Float64[sum(view(Pi, :, a)) / denom for a in 1:m]
     phi_net = phi_plus .- phi_minus
 
-    ranking = sort(collect(1:m); by=a -> (-phi_net[a], -phi_plus[a], a))
+    ranking = sort(collect(1:m); by = a -> (-phi_net[a], -phi_plus[a], a))
     ranked_alts = Symbol[anames[i] for i in ranking]
 
     tf = Float64(tol)
@@ -155,15 +157,17 @@ function promethee(decision_matrix::AbstractMatrix{<:Real}, weights::AbstractVec
         if abs(dp) <= tf && abs(dm) <= tf
             po[a, b] = :I
         elseif (dp > tf && dm < -tf) || (dp > tf && abs(dm) <= tf) ||
-               (abs(dp) <= tf && dm < -tf)
+                (abs(dp) <= tf && dm < -tf)
             po[a, b] = :P
         elseif (dp > tf && dm > tf) || (dp < -tf && dm < -tf)
             po[a, b] = :R
         end
     end
 
-    return PROMETHEEResult(anames, cnames, w, Pi, phi_plus, phi_minus, phi_net, ranking,
-                           ranked_alts, po)
+    return PROMETHEEResult(
+        anames, cnames, w, Pi, phi_plus, phi_minus, phi_net, ranking,
+        ranked_alts, po
+    )
 end
 
 # ------------------------------------------------------------------------------
@@ -211,7 +215,7 @@ function _outranking_kernel(S::BitMatrix)
     for start in 1:m
         visited[start] && continue
         # Iterative DFS to avoid recursion limits and closures
-        stack = Tuple{Int,Int}[(start, 0)]
+        stack = Tuple{Int, Int}[(start, 0)]
         visited[start] = true
         while !isempty(stack)
             node, next_nb = pop!(stack)
@@ -302,11 +306,13 @@ Compute **Roy (1968)** ELECTRE I concordance and discordance matrices, outrankin
   with relative discordance `max_{j: V_{b,j} > V_{a,j}} (V_{b,j} - V_{a,j}) / max_j |V_{b,j} - V_{a,j}|`
   (matching R `RMCDA::apply.ELECTRE1`).
 """
-function electre_i(decision_matrix::AbstractMatrix{<:Real}, weights::AbstractVector{<:Real};
-                   c_threshold::Real=0.7, d_threshold::Real=0.3,
-                   maximize::Union{Bool,AbstractVector{Bool}}=true,
-                   normalize::Symbol=:range, alternatives=nothing, criteria=nothing,
-                   tol::Real=1e-12)
+function electre_i(
+        decision_matrix::AbstractMatrix{<:Real}, weights::AbstractVector{<:Real};
+        c_threshold::Real = 0.7, d_threshold::Real = 0.3,
+        maximize::Union{Bool, AbstractVector{Bool}} = true,
+        normalize::Symbol = :range, alternatives = nothing, criteria = nothing,
+        tol::Real = 1.0e-12
+    )
     m, c = size(decision_matrix)
     (m >= 2 && c >= 1) ||
         throw(ArgumentError("decision_matrix must have at least 2 alternatives and 1 criterion"))
@@ -427,9 +433,9 @@ struct SocialChoiceResult
     scores::Vector{Float64}
     ranking::Vector{Int}
     ranked_alternatives::Vector{Symbol}
-    winner::Union{Nothing,Symbol}
+    winner::Union{Nothing, Symbol}
     pairwise_margins::Matrix{Float64}
-    strongest_paths::Union{Nothing,Matrix{Float64}}
+    strongest_paths::Union{Nothing, Matrix{Float64}}
 end
 
 """
@@ -440,9 +446,11 @@ ordered from most preferred `ballot[1]` to least preferred `ballot[m]`) into the
 pairwise preference matrix `d[i, j]` counting total voter weight strictly preferring `i` to
 `j`.
 """
-function pairwise_preferences(rankings::AbstractVector{<:AbstractVector{<:Integer}},
-                              m::Integer;
-                              weights::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function pairwise_preferences(
+        rankings::AbstractVector{<:AbstractVector{<:Integer}},
+        m::Integer;
+        weights::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     mi = Int(m)
     mi >= 2 || throw(ArgumentError("m must be >= 2, got $m"))
     nv = length(rankings)
@@ -481,8 +489,10 @@ end
 Convert an `n_voters × m` matrix of stakeholder utilities/scores (higher = more preferred)
 into the `m × m` pairwise strict-preference matrix `d[i, j]`.
 """
-function pairwise_preferences_from_scores(score_matrix::AbstractMatrix{<:Real};
-                                          weights::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function pairwise_preferences_from_scores(
+        score_matrix::AbstractMatrix{<:Real};
+        weights::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     nv, m = size(score_matrix)
     (nv >= 1 && m >= 2) ||
         throw(ArgumentError("score_matrix must have at least 1 voter and 2 alternatives"))
@@ -524,7 +534,7 @@ Return the **Condorcet winner** — the unique alternative beating every rival i
 pairwise majority (`d[i, j] > d[j, i]` for all `j ≠ i`) — or `nothing` if a Condorcet cycle
 or pairwise tie prevents a strict majority winner.
 """
-function condorcet_winner(d::AbstractMatrix{<:Real}; alternatives=nothing)
+function condorcet_winner(d::AbstractMatrix{<:Real}; alternatives = nothing)
     df = _validate_pairwise_matrix(d)
     m = size(df, 1)
     anames = _check_unique_symbols(alternatives, "alt", m, "alternatives")
@@ -542,9 +552,11 @@ function condorcet_winner(d::AbstractMatrix{<:Real}; alternatives=nothing)
     return nothing
 end
 
-function condorcet_winner(rankings::AbstractVector{<:AbstractVector{<:Integer}}, m::Integer;
-                          weights::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                          alternatives=nothing)
+function condorcet_winner(
+        rankings::AbstractVector{<:AbstractVector{<:Integer}}, m::Integer;
+        weights::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        alternatives = nothing
+    )
     d = pairwise_preferences(rankings, m; weights)
     return condorcet_winner(d; alternatives)
 end
@@ -557,23 +569,27 @@ Compute the **Borda count** aggregation across voter rankings (awarding `m - r` 
 rank `r ∈ 1:m`, weighted by `weights`) or equivalently from a pairwise preference matrix
 `d` via row sums `score[i] = ∑_{j ≠ i} d[i, j]`.
 """
-function borda_count(d::AbstractMatrix{<:Real}; alternatives=nothing)
+function borda_count(d::AbstractMatrix{<:Real}; alternatives = nothing)
     df = _validate_pairwise_matrix(d)
     m = size(df, 1)
     anames = _check_unique_symbols(alternatives, "alt", m, "alternatives")
     scores = Float64[sum(df[i, j] for j in 1:m if j != i) for i in 1:m]
-    ranking = sort(collect(1:m); by=i -> (-scores[i], i))
+    ranking = sort(collect(1:m); by = i -> (-scores[i], i))
     ranked_alts = Symbol[anames[i] for i in ranking]
-    top_tied = count(i -> abs(scores[i] - scores[ranking[1]]) <= 1e-12, 1:m) > 1
+    top_tied = count(i -> abs(scores[i] - scores[ranking[1]]) <= 1.0e-12, 1:m) > 1
     winner = top_tied ? nothing : anames[ranking[1]]
     margins = df .- transpose(df)
-    return SocialChoiceResult(:borda, anames, scores, ranking, ranked_alts, winner, margins,
-                              nothing)
+    return SocialChoiceResult(
+        :borda, anames, scores, ranking, ranked_alts, winner, margins,
+        nothing
+    )
 end
 
-function borda_count(rankings::AbstractVector{<:AbstractVector{<:Integer}}, m::Integer;
-                     weights::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                     alternatives=nothing)
+function borda_count(
+        rankings::AbstractVector{<:AbstractVector{<:Integer}}, m::Integer;
+        weights::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        alternatives = nothing
+    )
     d = pairwise_preferences(rankings, m; weights)
     return borda_count(d; alternatives)
 end
@@ -595,8 +611,10 @@ The resulting strict binary relation `i ≻ j ⟺ p[i, j] > p[j, i]` is provably
 satisfies Condorcet consistency (whenever a Condorcet winner exists, it is uniquely ranked
 first), monotonicity, and independence of clones.
 """
-function schulze_ranking(d::AbstractMatrix{<:Real}; strength::Symbol=:winning_votes,
-                         alternatives=nothing)
+function schulze_ranking(
+        d::AbstractMatrix{<:Real}; strength::Symbol = :winning_votes,
+        alternatives = nothing
+    )
     df = _validate_pairwise_matrix(d)
     m = size(df, 1)
     anames = _check_unique_symbols(alternatives, "alt", m, "alternatives")
@@ -638,20 +656,24 @@ function schulze_ranking(d::AbstractMatrix{<:Real}; strength::Symbol=:winning_vo
 
     wins = Float64[Float64(count(j -> j != i && p[i, j] > p[j, i], 1:m)) for i in 1:m]
     net_strength = Float64[sum(view(p, i, :)) - sum(view(p, :, i)) for i in 1:m]
-    ranking = sort(collect(1:m); by=i -> (-wins[i], -net_strength[i], i))
+    ranking = sort(collect(1:m); by = i -> (-wins[i], -net_strength[i], i))
     ranked_alts = Symbol[anames[i] for i in ranking]
     # Unique Schulze winner beats all other alternatives or uniquely leads win counts
     top_wins = wins[ranking[1]]
     n_top = count(i -> wins[i] == top_wins, 1:m)
     winner = n_top == 1 ? anames[ranking[1]] : nothing
     margins = df .- transpose(df)
-    return SocialChoiceResult(:schulze, anames, wins, ranking, ranked_alts, winner, margins,
-                              p)
+    return SocialChoiceResult(
+        :schulze, anames, wins, ranking, ranked_alts, winner, margins,
+        p
+    )
 end
 
-function schulze_ranking(rankings::AbstractVector{<:AbstractVector{<:Integer}}, m::Integer;
-                         weights::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                         strength::Symbol=:winning_votes, alternatives=nothing)
+function schulze_ranking(
+        rankings::AbstractVector{<:AbstractVector{<:Integer}}, m::Integer;
+        weights::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        strength::Symbol = :winning_votes, alternatives = nothing
+    )
     d = pairwise_preferences(rankings, m; weights)
     return schulze_ranking(d; strength, alternatives)
 end

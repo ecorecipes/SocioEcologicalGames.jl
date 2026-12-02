@@ -13,8 +13,10 @@
 
     cpr = OstromCPRModel()
     err_gov = try
-        governance_decision_problem(cpr, [:bau => no_intervention], [:base => (;)];
-                                    tspan=(0.0, 20.0))
+        governance_decision_problem(
+            cpr, [:bau => no_intervention], [:base => (;)];
+            tspan = (0.0, 20.0)
+        )
         nothing
     catch e
         e
@@ -35,8 +37,10 @@
     @test err_am1.package === :AdaptiveManagement
     @test occursin("AdaptiveManagement", sprint(showerror, err_am1))
 
-    dmg = discretize_fish_war_game(fw; biomass_grid=[0.2, 0.5, 0.8],
-                                   harvest_fractions=[0.15, 0.30])
+    dmg = discretize_fish_war_game(
+        fw; biomass_grid = [0.2, 0.5, 0.8],
+        harvest_fractions = [0.15, 0.3]
+    )
     err_am2 = try
         fishery_game_to_mdp(dmg)
         nothing
