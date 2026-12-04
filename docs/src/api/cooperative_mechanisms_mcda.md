@@ -34,6 +34,17 @@ pes_contract_design
 biodiversity_offset_ratio
 ```
 
+## Multitask Principal–Agent and Goodhart Proxy-Gaming
+
+```@docs
+MultitaskAgencyGame
+MultitaskAgencySolution
+GoodhartAuditResult
+agent_best_response
+multitask_surplus
+solve_multitask_agency
+```
+
 ## Outranking MCDA and Multi-Stakeholder Social Choice
 
 ```@docs

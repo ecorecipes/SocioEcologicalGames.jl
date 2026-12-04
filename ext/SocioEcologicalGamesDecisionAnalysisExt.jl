@@ -4,9 +4,10 @@ using DecisionAnalysis: DecisionAnalysis
 using LinearAlgebra: dot
 using SocioEcologicalGames: SocioEcologicalGames, CPRSimulation,
     ConservationEnforcementGame, EnforcementSolution,
-    GovernanceAction, NoIntervention, OstromCPRModel,
+    GoodhartAuditResult, GovernanceAction, MultitaskAgencyGame,
+    MultitaskAgencySolution, NoIntervention, OstromCPRModel,
     StackelbergGame, StackelbergSolution, apply_action, outcome,
-    simulate_cpr, with_parameters
+    simulate_cpr, solve_multitask_agency, with_parameters
 
 function _normalise_named_pairs(items, label::AbstractString)
     if items isa NamedTuple
@@ -197,6 +198,71 @@ function _governance_decision_problem(
         DecisionAnalysis.FiniteBelief(sc_names, fill(1.0 / nS, nS)) : belief
     base_sym = baseline === nothing ? nothing : Symbol(baseline)
     return DecisionAnalysis.DecisionProblem(pt, bel; baseline = base_sym)
+end
+
+function _goodhart_blackwell_audit(
+        game::MultitaskAgencyGame,
+        proxy_exp::DecisionAnalysis.Experiment,
+        ref_exp::DecisionAnalysis.Experiment;
+        deficiency_scale::Real = 4.0,
+        nonnegative_slopes::Bool = false
+    )
+    kappa = Float64(deficiency_scale)
+    (isfinite(kappa) && kappa >= 0.0) ||
+        throw(ArgumentError("deficiency_scale must be finite and nonnegative, got $deficiency_scale"))
+    delta = Float64(DecisionAnalysis.deficiency(proxy_exp, ref_exp))
+    garb = DecisionAnalysis.is_garbling(proxy_exp, ref_exp)
+    ref_sol = solve_multitask_agency(game; allow_audit = true, nonnegative_slopes)
+    no_audit_sol = solve_multitask_agency(game; allow_audit = false, nonnegative_slopes)
+
+    eff_sigma, proxy_sol = if delta >= 1.0 - 1.0e-12
+        (Inf, no_audit_sol)
+    else
+        infl_var = kappa * delta / (1.0 - delta)
+        sigma_eff = if game.sigma_audit > 0.0
+            game.sigma_audit * sqrt(1.0 + infl_var)
+        else
+            delta <= 0.0 ? 0.0 : max(game.sigma_obs, 1.0) * sqrt(infl_var)
+        end
+        game_proxy = MultitaskAgencyGame(;
+            v_obs = game.v_obs,
+            v_res = game.v_res,
+            c_11 = game.c_11,
+            c_12 = game.c_12,
+            c_22 = game.c_22,
+            g_11 = game.g_11,
+            g_12 = game.g_12,
+            h_1 = game.h_1,
+            h_2 = game.h_2,
+            sigma_obs = game.sigma_obs,
+            sigma_audit = sigma_eff,
+            noise_cov = game.noise_cov,
+            risk_aversion = game.risk_aversion,
+            intrinsic_obs = game.intrinsic_obs,
+            intrinsic_res = game.intrinsic_res,
+            reservation_utility = game.reservation_utility
+        )
+        (sigma_eff, solve_multitask_agency(game_proxy; allow_audit = true, nonnegative_slopes))
+    end
+
+    w_loss = ref_sol.total_surplus - proxy_sol.total_surplus
+    if w_loss < 0.0 && w_loss > -1.0e-12
+        w_loss = 0.0
+    end
+
+    return GoodhartAuditResult(
+        delta,
+        garb,
+        eff_sigma,
+        ref_sol,
+        proxy_sol,
+        no_audit_sol,
+        proxy_sol.beta_obs - ref_sol.beta_obs,
+        proxy_sol.beta_audit - ref_sol.beta_audit,
+        ref_sol.e_res - proxy_sol.e_res,
+        w_loss,
+        proxy_sol.coerced_resilience_induced
+    )
 end
 
 end # module SocioEcologicalGamesDecisionAnalysisExt

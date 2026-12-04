@@ -23,6 +23,7 @@ using Tables
     include("test_cooperative.jl")
     include("test_ostrom_cpr.jl")
     include("test_mechanisms.jl")
+    include("test_principal_agent.jl")
     include("test_mcda_social.jl")
     include("test_extensions.jl")
     include("test_algebraic_laws.jl")

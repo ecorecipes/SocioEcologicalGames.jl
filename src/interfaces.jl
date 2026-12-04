@@ -211,6 +211,38 @@ function governance_decision_problem(
 end
 
 """
+    goodhart_blackwell_audit(game::MultitaskAgencyGame, proxy_exp, ref_exp;
+                             deficiency_scale = 4.0,
+                             nonnegative_slopes = false) -> GoodhartAuditResult
+
+Evaluate how replacing a reference resilience audit `ref_exp` (`DecisionAnalysis.Experiment`)
+with a degraded proxy audit `proxy_exp` affects optimal linear contracts and Goodhart
+effort diversion in `game`.
+
+Computes the Le Cam / Blackwell deficiency ``\\delta = \\text{deficiency}(\\text{proxy\\_exp},
+\\text{ref\\_exp})`` and `is_garbling(proxy_exp, ref_exp)`, inflates the effective audit
+noise variance according to
+``\\sigma_{\\mathrm{audit,eff}}^2(\\delta) = \\sigma_{\\mathrm{audit}}^2 (1 + \\kappa \\delta /
+(1 - \\delta))`` (with ``\\kappa = \\text{deficiency\\_scale}``, falling back to the no-audit
+regime when ``\\delta \\to 1``), and solves both reference and degraded agency games.
+
+Implemented by `SocioEcologicalGamesDecisionAnalysisExt` when `DecisionAnalysis` is loaded;
+throws [`MissingGameExtensionError`](@ref) otherwise.
+"""
+function goodhart_blackwell_audit(
+        game::MultitaskAgencyGame, proxy_exp, ref_exp;
+        deficiency_scale::Real = 4.0,
+        nonnegative_slopes::Bool = false
+    )
+    ext = Base.get_extension(SocioEcologicalGames, :SocioEcologicalGamesDecisionAnalysisExt)
+    ext === nothing &&
+        throw(MissingGameExtensionError(:goodhart_blackwell_audit, :DecisionAnalysis))
+    return ext._goodhart_blackwell_audit(
+        game, proxy_exp, ref_exp; deficiency_scale, nonnegative_slopes
+    )
+end
+
+"""
     fishery_game_to_mdp(model::GreatFishWarModel;
                         biomass_grid = collect(0.05:0.05:1.0),
                         harvest_fractions = collect(0.05:0.05:0.85),
@@ -572,6 +604,30 @@ function Base.show(io::IO, res::SocialChoiceResult)
     return print(
         io, "SocialChoiceResult(:", res.method, ", ", length(res.alternatives),
         " alts, winner=", res.winner, ")"
+    )
+end
+
+function Base.show(io::IO, g::MultitaskAgencyGame)
+    return print(
+        io, "MultitaskAgencyGame(v=(", _fmt_num(g.v_obs), ", ", _fmt_num(g.v_res),
+        "), c_12=", _fmt_num(g.c_12), ", r=", _fmt_num(g.risk_aversion), ")"
+    )
+end
+
+function Base.show(io::IO, s::MultitaskAgencySolution)
+    return print(
+        io, "MultitaskAgencySolution(beta=(", _fmt_num(s.beta_obs), ", ",
+        _fmt_num(s.beta_audit), "), e=(", _fmt_num(s.e_obs), ", ",
+        _fmt_num(s.e_res), "), surplus=", _fmt_num(s.total_surplus),
+        ", coerced=", s.coerced_resilience_induced, ")"
+    )
+end
+
+function Base.show(io::IO, r::GoodhartAuditResult)
+    return print(
+        io, "GoodhartAuditResult(deficiency=", _fmt_num(r.deficiency),
+        ", welfare_loss=", _fmt_num(r.welfare_loss_from_proxy),
+        ", coerced=", r.coerced_resilience_induced, ")"
     )
 end
 

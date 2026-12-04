@@ -25,6 +25,17 @@
     @test err_gov.operation === :governance_decision_problem
     @test err_gov.package === :DecisionAnalysis
 
+    pa_game = MultitaskAgencyGame()
+    err_pa = try
+        goodhart_blackwell_audit(pa_game, nothing, nothing)
+        nothing
+    catch e
+        e
+    end
+    @test err_pa isa MissingGameExtensionError
+    @test err_pa.operation === :goodhart_blackwell_audit
+    @test err_pa.package === :DecisionAnalysis
+
     fw = GreatFishWarModel(2, 0.6, 0.9)
     err_am1 = try
         fishery_game_to_mdp(fw)

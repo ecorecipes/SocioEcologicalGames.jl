@@ -33,6 +33,11 @@ cost-sharing, and multi-stakeholder outranking / social-choice governance in Jul
   Ferraro 2008; Moilanen et al. 2009): [`ConservationBid`](@ref),
   [`reverse_auction_vcg`](@ref), [`reverse_auction_discriminatory`](@ref),
   [`pes_contract_design`](@ref), and [`biodiversity_offset_ratio`](@ref).
+- **Multitask principal–agent contracts & Goodhart proxy-gaming** (Holmström & Milgrom
+  1991): [`MultitaskAgencyGame`](@ref), [`MultitaskAgencySolution`](@ref),
+  [`GoodhartAuditResult`](@ref), [`agent_best_response`](@ref),
+  [`multitask_surplus`](@ref), [`solve_multitask_agency`](@ref), and
+  [`goodhart_blackwell_audit`](@ref).
 - **Outranking MCDA & multi-stakeholder social choice** (Brans & Vincke 1985; Roy 1968;
   Schulze 2011): [`promethee`](@ref), [`electre_i`](@ref), [`pairwise_preferences`](@ref),
   [`pairwise_preferences_from_scores`](@ref), [`condorcet_winner`](@ref),
@@ -96,6 +101,10 @@ export ConservationBid, AuctionResult, PESContractMenu, BiodiversityOffsetResult
     reverse_auction_vcg, reverse_auction_discriminatory, pes_contract_design,
     biodiversity_offset_ratio
 
+# Multitask principal-agent & Goodhart proxy-gaming
+export MultitaskAgencyGame, MultitaskAgencySolution, GoodhartAuditResult,
+    agent_best_response, multitask_surplus, solve_multitask_agency
+
 # Outranking MCDA & multi-stakeholder social choice
 export PROMETHEEResult, ELECTREResult, SocialChoiceResult, promethee, electre_i,
     pairwise_preferences, pairwise_preferences_from_scores, condorcet_winner,
@@ -103,7 +112,7 @@ export PROMETHEEResult, ELECTREResult, SocialChoiceResult, promethee, electre_i,
 
 # Adapter actions & weak-dependency extension entry points
 export GovernanceAction, stackelberg_decision_problem, governance_decision_problem,
-    fishery_game_to_mdp
+    goodhart_blackwell_audit, fishery_game_to_mdp
 
 include("errors.jl")
 include("normal_form.jl")
@@ -112,6 +121,7 @@ include("dynamic_games.jl")
 include("cooperative.jl")
 include("ostrom_cpr.jl")
 include("mechanisms.jl")
+include("principal_agent.jl")
 include("mcda_social.jl")
 include("interfaces.jl")
 

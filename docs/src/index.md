@@ -37,6 +37,11 @@ and multi-stakeholder outranking and social-choice governance.
   Ferraro 2008; Moilanen et al. 2009): [`ConservationBid`](@ref),
   [`reverse_auction_vcg`](@ref), [`reverse_auction_discriminatory`](@ref),
   [`pes_contract_design`](@ref), and [`biodiversity_offset_ratio`](@ref).
+- **Multitask principal–agent contracts & Goodhart proxy-gaming** (Holmström & Milgrom
+  1991): [`MultitaskAgencyGame`](@ref), [`MultitaskAgencySolution`](@ref),
+  [`GoodhartAuditResult`](@ref), [`agent_best_response`](@ref),
+  [`multitask_surplus`](@ref), [`solve_multitask_agency`](@ref), and
+  [`goodhart_blackwell_audit`](@ref).
 - **Outranking MCDA & multi-stakeholder social choice** (Brans & Vincke 1985; Roy 1968;
   Schulze 2011): [`promethee`](@ref), [`electre_i`](@ref), [`pairwise_preferences`](@ref),
   [`pairwise_preferences_from_scores`](@ref), [`condorcet_winner`](@ref),
@@ -48,8 +53,8 @@ and multi-stakeholder outranking and social-choice governance.
 mixed-integer game subproblems, allowing users to supply any compatible `MathOptInterface`
 optimiser (such as `HiGHS`). Optional weak-dependency extensions integrate seamlessly with:
 
-- `DecisionAnalysis.jl` ([`stackelberg_decision_problem`](@ref) and
-  [`governance_decision_problem`](@ref)).
+- `DecisionAnalysis.jl` ([`stackelberg_decision_problem`](@ref),
+  [`governance_decision_problem`](@ref), and [`goodhart_blackwell_audit`](@ref)).
 - `ResilienceCore.jl` (`ResilienceCore.linearise(::OstromCPRModel)` returning an exact
   analytical `ContinuousJacobian`, plus `derivation_events` / `derivation_ledger`).
 - `AdaptiveManagement.jl` ([`fishery_game_to_mdp`](@ref) mapping transboundary resource

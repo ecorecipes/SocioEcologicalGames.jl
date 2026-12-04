@@ -11,6 +11,7 @@ GovernanceAction
 ```@docs
 stackelberg_decision_problem
 governance_decision_problem
+goodhart_blackwell_audit
 fishery_game_to_mdp
 ```
 

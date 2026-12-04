@@ -107,6 +107,61 @@
     )
     @test dp_gov_fn isa DecisionAnalysis.DecisionProblem
 
+    # goodhart_blackwell_audit: Blackwell deficiency -> audit variance inflation -> Goodhart shift
+    pa_game = MultitaskAgencyGame(;
+        v_obs = 2.0, v_res = 1.4,
+        c_11 = 1.0, c_12 = 0.6, c_22 = 1.0,
+        g_11 = 1.0, g_12 = 0.0,
+        h_1 = 0.0, h_2 = 1.0,
+        sigma_obs = 0.5, sigma_audit = 0.35,
+        risk_aversion = 1.0
+    )
+    ref_exp = DecisionAnalysis.Experiment(
+        [0.95 0.05; 0.05 0.95];
+        signals = [:pass, :fail], states = [:resilient, :degraded]
+    )
+    mild_garb = DecisionAnalysis.garble(
+        ref_exp, [0.85 0.15; 0.15 0.85]; signals = [:pass, :fail]
+    )
+    heavy_garb = DecisionAnalysis.garble(
+        ref_exp, [0.55 0.45; 0.45 0.55]; signals = [:pass, :fail]
+    )
+
+    aud_exact = goodhart_blackwell_audit(pa_game, ref_exp, ref_exp)
+    @test aud_exact isa GoodhartAuditResult
+    @test aud_exact.deficiency ≈ 0.0 atol = 1.0e-12
+    @test aud_exact.is_garbling
+    @test aud_exact.effective_sigma_audit ≈ pa_game.sigma_audit atol = 1.0e-12
+    @test aud_exact.welfare_loss_from_proxy ≈ 0.0 atol = 1.0e-12
+    @test aud_exact.resilience_effort_loss ≈ 0.0 atol = 1.0e-12
+    @test !aud_exact.coerced_resilience_induced
+    @test !isempty(sprint(show, aud_exact))
+
+    aud_mild = goodhart_blackwell_audit(pa_game, mild_garb, ref_exp; deficiency_scale = 8.0)
+    aud_heavy = goodhart_blackwell_audit(pa_game, heavy_garb, ref_exp; deficiency_scale = 8.0)
+    @test 0.0 < aud_mild.deficiency < aud_heavy.deficiency
+    @test aud_mild.is_garbling
+    @test aud_heavy.is_garbling
+    @test pa_game.sigma_audit < aud_mild.effective_sigma_audit < aud_heavy.effective_sigma_audit
+    @test aud_heavy.proxy_solution.beta_audit < aud_mild.proxy_solution.beta_audit <
+        aud_exact.reference_solution.beta_audit
+    @test aud_heavy.proxy_solution.e_res < aud_mild.proxy_solution.e_res <
+        aud_exact.reference_solution.e_res
+    @test 0.0 < aud_mild.welfare_loss_from_proxy < aud_heavy.welfare_loss_from_proxy
+    @test aud_mild.resilience_effort_loss > 0.0
+    @test aud_heavy.resilience_effort_loss > aud_mild.resilience_effort_loss
+    @test aud_heavy.beta_audit_shift < 0.0
+    @test aud_heavy.proxy_solution.total_surplus >= aud_heavy.no_audit_solution.total_surplus - 1.0e-12
+
+    # Strongly degraded proxy with high deficiency_scale triggers coerced resilience
+    aud_severe = goodhart_blackwell_audit(
+        pa_game, heavy_garb, ref_exp; deficiency_scale = 500.0
+    )
+    @test aud_severe.coerced_resilience_induced
+    @test_throws ArgumentError goodhart_blackwell_audit(
+        pa_game, mild_garb, ref_exp; deficiency_scale = -1.0
+    )
+
     # --------------------------------------------------------------------------
     # 2. ResilienceCore extension: linearise(::OstromCPRModel) + derivation ledgers
     # --------------------------------------------------------------------------
