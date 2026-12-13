@@ -13,9 +13,10 @@ strategic private actors:
 1. **Green-security wildlife enforcement** (Conitzer & Sandholm 2006; Fang, Stone & Tambe
    2015): ranger patrols are observed over time by poachers who adaptively choose where to
    target illegal harvesting. Committing strategically to an optimal mixed patrol schedule
-   — a **Strong Stackelberg Equilibrium (SSE)** — shifts poaching effort away from
-   high-value biodiversity strongholds and strictly outperforms both naive uniform patrols
-   and simultaneous-move Nash play.
+   — a **Strong Stackelberg Equilibrium (SSE)** — steers a best-responding poacher onto the
+   lowest-value site and strictly outperforms both naive uniform patrols and
+   simultaneous-move Nash play, even when the ranger's optimal patrol frequencies coincide
+   with the simultaneous-move Nash mix.
 2. **Reverse conservation auctions & Payments for Ecosystem Services (PES)** (Clarke 1971;
    Groves 1973; Stoneham et al. 2003; Ferraro 2008): private landowners hold private
    information about their opportunity costs of habitat stewardship. Comparing an exact
@@ -70,20 +71,34 @@ md_table(["Patrol regime", "core_forest", "river_basin", "savanna", "buffer_zone
          digits=3)
 ```
 
-Look at the deterrence gain from strategic commitment:
+Look at how the four regimes compare and where the commitment gain comes from:
 
 - **Uniform patrolling** (`25%` per site) leaves the highest-value `core_forest` severely
-  under-protected; poachers strike `core_forest`, yielding ranger payoff `U_L = -7.45`.
+  under-protected; poachers strike `core_forest`, yielding ranger payoff
+  `U_L` = `{julia} round(uL_unif; digits=2)`.
 - **Pure Stackelberg commitment** (`100%` on `core_forest`) simply displaces poaching to
-  `river_basin`, yielding `U_L = -8.00`.
-- **Simultaneous Nash play** improves protection (`U_L = -4.659`), as both rangers and
-  poachers randomise across all four sites.
-- **Mixed Strong Stackelberg Equilibrium (SSE)** commits publicly to the deterrence-aligned
-  mixed schedule (`0.399` on `core_forest`, `0.344` on `river_basin`, `0.196` on `savanna`,
-  `0.061` on `buffer_zone`), steering residual poaching exclusively onto the lowest-value
-  `buffer_zone` — lifting expected conservation payoff to **`U_L = -3.738`**, a **`+0.921`
-  unit (`19.8%` damage reduction) deterrence advantage** over simultaneous Nash play and a
-  **`+3.712` unit (`49.8%` damage reduction)** gain over uniform patrolling.
+  `river_basin`, yielding `U_L` = `{julia} round(sse_pure.leader_payoff; digits=2)`.
+- **Simultaneous Nash play** and **Mixed Strong Stackelberg Equilibrium (SSE)** prescribe
+  the **exact same marginal patrol frequencies** (`{julia} round(sse.coverage[1]; digits=3)`
+  on `core_forest`, `{julia} round(sse.coverage[2]; digits=3)` on `river_basin`,
+  `{julia} round(sse.coverage[3]; digits=3)` on `savanna`, and
+  `{julia} round(sse.coverage[4]; digits=3)` on `buffer_zone`). In an unconstrained
+  single-unit security game where every site lies in the attacker's best-response set, both
+  equilibria solve the same indifference equations for the poacher (Korzhyk, Conitzer & Parr
+  2011).
+- Why, then, does SSE achieve **`U_L` = `{julia} round(sse.leader_payoff; digits=3)`**
+  versus **`U_L` = `{julia} round(ne_mix.payoffs[1]; digits=3)`** under simultaneous Nash —
+  a **+`{julia} round(sse.leader_payoff - ne_mix.payoffs[1]; digits=3)` unit
+  (`{julia} round(100 * (sse.leader_payoff - ne_mix.payoffs[1]) / abs(ne_mix.payoffs[1]); digits=1)`%
+  damage reduction)** advantage (and **+`{julia} round(sse.leader_payoff - uL_unif; digits=3)`
+  units**, or `{julia} round(100 * (sse.leader_payoff - uL_unif) / abs(uL_unif); digits=1)`%,
+  over uniform patrolling)? The gain comes entirely from **public commitment and
+  favourable tie-breaking**: under simultaneous Nash play, the poacher randomises across all
+  four sites (`:mixed`) to keep the ranger indifferent, hitting high-value habitats with
+  positive probability. Under SSE, the ranger commits publicly to the coverage vector and
+  the indifferent poacher breaks ties in the ranger's favour by targeting the lowest-value
+  `buffer_zone` exclusively — an outcome the ranger can enforce strictly by shifting an
+  infinitesimal patrol mass $\varepsilon > 0$ off `buffer_zone` onto the other three sites.
 
 How do marginal returns scale as the agency expands its ranger force from $M = 0.5$ to
 $M = 3.5$ patrol units across a 5-site landscape?
@@ -133,7 +148,7 @@ reserve.
 
 Wildlife managers rarely know illegal poaching rewards with certainty. Using
 `stackelberg_decision_problem` (from `SocioEcologicalGamesDecisionAnalysisExt`), we evaluate
-four candidate patrol schedules across three black-market price scenarios (`low_price`,
+five candidate patrol schedules across three black-market price scenarios (`low_price`,
 `baseline_price`, `price_spike`):
 
 ```{julia}
@@ -180,12 +195,18 @@ md_table(["Decision criterion", "Recommended patrol", "Criterion score / EVPI"],
          digits=3)
 ```
 
-Observe the operational trade-off exposed by `DecisionAnalysis`: under the prior belief
-`[0.25, 0.50, 0.25]`, `MaxExpectedUtility` selects `:sse_baseline` (`-4.286`), yet its
-payoff degrades sharply to `-5.931` during an illegal-market price spike. Both robust
-criteria — `Maximin` (`-5.563` worst case) and `MinimaxRegret` (`1.825` maximum regret) —
+Observe the operational trade-off exposed by `DecisionAnalysis`: because `:nash_mix` and
+`:sse_baseline` share the same baseline coverage vector and `stackelberg_decision_problem`
+evaluates every patrol schedule against a Stackelberg best-responding poacher, those two rows
+are identical across all three price states. Under the prior belief `[0.25, 0.50, 0.25]`,
+`MaxExpectedUtility` selects `:sse_baseline` (tied with `:nash_mix` at
+`{julia} round(chosen_score(res_meu); digits=3)`), yet its payoff degrades sharply to
+`{julia} round(dp_patrol.payoff.Q[2, 3]; digits=3)` during an illegal-market price spike.
+Both robust criteria — `Maximin` (`{julia} round(chosen_score(res_mm); digits=3)` worst case)
+and `MinimaxRegret` (`{julia} round(chosen_score(res_mr); digits=3)` maximum regret) —
 switch to `:sse_spike`, which protects the high-value core aggressively when prices surge,
-while `evpi` values perfect market intelligence at `0.632` expected conservation units.
+while `evpi` values perfect market intelligence at `{julia} round(evpi_val; digits=3)`
+expected conservation units.
 
 ## Part 2: BushTender-inspired reverse conservation auctions (VCG vs. discriminatory)
 

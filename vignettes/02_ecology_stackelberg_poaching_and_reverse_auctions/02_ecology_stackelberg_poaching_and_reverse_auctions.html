@@ -2,16 +2,19 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en-GB" xml:lang="en-GB">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc" />
+  <meta name="generator" content="pandoc 3.10" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Simon Frost" />
   <title>Green-Security Stackelberg Deterrence and Truthful Reverse Conservation Auctions</title>
   <style>
 
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 
 ul.task-list[class]{list-style: none;}
@@ -155,9 +158,10 @@ Sandholm 2006; Fang, Stone &amp; Tambe 2015): ranger patrols are
 observed over time by poachers who adaptively choose where to target
 illegal harvesting. Committing strategically to an optimal mixed patrol
 schedule — a <strong>Strong Stackelberg Equilibrium (SSE)</strong> —
-shifts poaching effort away from high-value biodiversity strongholds and
-strictly outperforms both naive uniform patrols and simultaneous-move
-Nash play.</li>
+steers a best-responding poacher onto the lowest-value site and strictly
+outperforms both naive uniform patrols and simultaneous-move Nash play,
+even when the ranger’s optimal patrol frequencies coincide with the
+simultaneous-move Nash mix.</li>
 <li><strong>Reverse conservation auctions &amp; Payments for Ecosystem
 Services (PES)</strong> (Clarke 1971; Groves 1973; Stoneham et al. 2003;
 Ferraro 2008): private landowners hold private information about their
@@ -271,30 +275,39 @@ and patrol detection probability
 </tr>
 </tbody>
 </table>
-<p>Look at the deterrence gain from strategic commitment:</p>
+<p>Look at how the four regimes compare and where the commitment gain
+comes from:</p>
 <ul>
 <li><strong>Uniform patrolling</strong> (<code>25%</code> per site)
 leaves the highest-value <code>core_forest</code> severely
 under-protected; poachers strike <code>core_forest</code>, yielding
-ranger payoff <code>U_L = -7.45</code>.</li>
+ranger payoff <code>U_L</code> = -7.45.</li>
 <li><strong>Pure Stackelberg commitment</strong> (<code>100%</code> on
 <code>core_forest</code>) simply displaces poaching to
-<code>river_basin</code>, yielding <code>U_L = -8.00</code>.</li>
-<li><strong>Simultaneous Nash play</strong> improves protection
-(<code>U_L = -4.659</code>), as both rangers and poachers randomise
-across all four sites.</li>
-<li><strong>Mixed Strong Stackelberg Equilibrium (SSE)</strong> commits
-publicly to the deterrence-aligned mixed schedule (<code>0.399</code> on
-<code>core_forest</code>, <code>0.344</code> on
-<code>river_basin</code>, <code>0.196</code> on <code>savanna</code>,
-<code>0.061</code> on <code>buffer_zone</code>), steering residual
-poaching exclusively onto the lowest-value <code>buffer_zone</code> —
-lifting expected conservation payoff to
-<strong><code>U_L = -3.738</code></strong>, a
-<strong><code>+0.921</code> unit (<code>19.8%</code> damage reduction)
-deterrence advantage</strong> over simultaneous Nash play and a
-<strong><code>+3.712</code> unit (<code>49.8%</code> damage
-reduction)</strong> gain over uniform patrolling.</li>
+<code>river_basin</code>, yielding <code>U_L</code> = -8.0.</li>
+<li><strong>Simultaneous Nash play</strong> and <strong>Mixed Strong
+Stackelberg Equilibrium (SSE)</strong> prescribe the <strong>exact same
+marginal patrol frequencies</strong> (0.399 on <code>core_forest</code>,
+0.344 on <code>river_basin</code>, 0.196 on <code>savanna</code>, and
+0.061 on <code>buffer_zone</code>). In an unconstrained single-unit
+security game where every site lies in the attacker’s best-response set,
+both equilibria solve the same indifference equations for the poacher
+(Korzhyk, Conitzer &amp; Parr 2011).</li>
+<li>Why, then, does SSE achieve <strong><code>U_L</code> =
+-3.738</strong> versus <strong><code>U_L</code> = -4.659</strong> under
+simultaneous Nash — a <strong>+0.921 unit (19.8% damage
+reduction)</strong> advantage (and <strong>+3.712 units</strong>, or
+49.8%, over uniform patrolling)? The gain comes entirely from
+<strong>public commitment and favourable tie-breaking</strong>: under
+simultaneous Nash play, the poacher randomises across all four sites
+(<code>:mixed</code>) to keep the ranger indifferent, hitting high-value
+habitats with positive probability. Under SSE, the ranger commits
+publicly to the coverage vector and the indifferent poacher breaks ties
+in the ranger’s favour by targeting the lowest-value
+<code>buffer_zone</code> exclusively — an outcome the ranger can enforce
+strictly by shifting an infinitesimal patrol mass
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ε</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\varepsilon &gt; 0</annotation></semantics></math>
+off <code>buffer_zone</code> onto the other three sites.</li>
 </ul>
 <p>How do marginal returns scale as the agency expands its ranger force
 from
@@ -347,7 +360,7 @@ robustness under illegal-market uncertainty
 (<code>DecisionAnalysis.jl</code>)</h2>
 <p>Wildlife managers rarely know illegal poaching rewards with
 certainty. Using <code>stackelberg_decision_problem</code> (from
-<code>SocioEcologicalGamesDecisionAnalysisExt</code>), we evaluate four
+<code>SocioEcologicalGamesDecisionAnalysisExt</code>), we evaluate five
 candidate patrol schedules across three black-market price scenarios
 (<code>low_price</code>, <code>baseline_price</code>,
 <code>price_spike</code>):</p>
@@ -463,16 +476,19 @@ candidate patrol schedules across three black-market price scenarios
 </tbody>
 </table>
 <p>Observe the operational trade-off exposed by
-<code>DecisionAnalysis</code>: under the prior belief
+<code>DecisionAnalysis</code>: because <code>:nash_mix</code> and
+<code>:sse_baseline</code> share the same baseline coverage vector and
+<code>stackelberg_decision_problem</code> evaluates every patrol
+schedule against a Stackelberg best-responding poacher, those two rows
+are identical across all three price states. Under the prior belief
 <code>[0.25, 0.50, 0.25]</code>, <code>MaxExpectedUtility</code> selects
-<code>:sse_baseline</code> (<code>-4.286</code>), yet its payoff
-degrades sharply to <code>-5.931</code> during an illegal-market price
-spike. Both robust criteria — <code>Maximin</code> (<code>-5.563</code>
-worst case) and <code>MinimaxRegret</code> (<code>1.825</code> maximum
-regret) — switch to <code>:sse_spike</code>, which protects the
-high-value core aggressively when prices surge, while <code>evpi</code>
-values perfect market intelligence at <code>0.632</code> expected
-conservation units.</p>
+<code>:sse_baseline</code> (tied with <code>:nash_mix</code> at -4.286),
+yet its payoff degrades sharply to -5.931 during an illegal-market price
+spike. Both robust criteria — <code>Maximin</code> (-5.563 worst case)
+and <code>MinimaxRegret</code> (1.825 maximum regret) — switch to
+<code>:sse_spike</code>, which protects the high-value core aggressively
+when prices surge, while <code>evpi</code> values perfect market
+intelligence at 0.632 expected conservation units.</p>
 <h1 id="part-2-bushtender-inspired-reverse-conservation-auctions-vcg-vs-discriminatory">Part
 2: BushTender-inspired reverse conservation auctions (VCG
 vs. discriminatory)</h1>
