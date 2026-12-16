@@ -145,6 +145,17 @@ function NormalFormGame(g::BimatrixGame)
     )
 end
 
+function BimatrixGame(g::NormalFormGame)
+    length(g.payoffs) == 2 ||
+        throw(ArgumentError("BimatrixGame requires a 2-player NormalFormGame, got $(length(g.payoffs)) players"))
+    return BimatrixGame(
+        Matrix{Float64}(g.payoffs[1]), Matrix{Float64}(g.payoffs[2]);
+        row_actions = copy(g.actions[1]),
+        col_actions = copy(g.actions[2]),
+        players = (g.players[1], g.players[2])
+    )
+end
+
 """
     NashEquilibrium
 
@@ -733,24 +744,188 @@ function optimal_social_welfare(g::NormalFormGame)
 end
 
 """
-    price_of_anarchy(g::BimatrixGame; equilibria = nothing, tol = 1e-9,
-                     cost_game = false) -> Float64
+    AnarchyAuditResult
 
-Compute the **Price of Anarchy** (Koutsoupias & Papadimitriou 1999; Roughgarden 2005):
+Immutable summary returned by [`price_of_anarchy`](@ref) and [`price_of_stability`](@ref)
+when a `guardrail_pred` ecological-persistence predicate is supplied. Fields:
+
+- `poa`: Price of Anarchy (`W* / min_{σ ∈ NE} W(σ)` for welfare games, or
+  `max_{σ ∈ NE} C(σ) / C*` for `cost_game = true`).
+- `pos`: Price of Stability (`W* / max_{σ ∈ NE} W(σ)` or `min_{σ ∈ NE} C(σ) / C*`).
+- `optimal_welfare`: unconstrained socially optimal welfare `W*` (or optimal cost `C*`).
+- `optimal_profile`: action `Symbol`s attaining `optimal_welfare`.
+- `worst_ne_welfare`: welfare (or cost) of the worst Nash equilibrium.
+- `best_ne_welfare`: welfare (or cost) of the best Nash equilibrium.
+- `equilibria`: vector of evaluated [`NashEquilibrium`](@ref) solutions.
+- `optimal_satisfies_guardrail`: `true` if `optimal_profile` satisfies `guardrail_pred`.
+- `equilibria_satisfy_guardrail`: per-equilibrium `Bool` (`true` iff every pure action
+  profile in the equilibrium's support satisfies `guardrail_pred`).
+- `equilibria_guardrail_prob`: per-equilibrium probability that a realised action profile
+  satisfies `guardrail_pred` (`1.0` or `0.0` for pure equilibria).
+- `any_ne_violates_guardrail`: `true` if at least one Nash equilibrium violates the
+  guardrail.
+- `all_ne_violate_guardrail`: `true` if every Nash equilibrium violates the guardrail.
+- `guardrail_optimal_welfare`: best welfare (or minimum cost) among guardrail-compliant pure
+  action profiles (`NaN` if none satisfy `guardrail_pred`).
+- `guardrail_optimal_profile`: action `Symbol`s attaining `guardrail_optimal_welfare`
+  (`Symbol[]` if none satisfy `guardrail_pred`).
+"""
+struct AnarchyAuditResult
+    poa::Float64
+    pos::Float64
+    optimal_welfare::Float64
+    optimal_profile::Vector{Symbol}
+    worst_ne_welfare::Float64
+    best_ne_welfare::Float64
+    equilibria::Vector{NashEquilibrium}
+    optimal_satisfies_guardrail::Bool
+    equilibria_satisfy_guardrail::Vector{Bool}
+    equilibria_guardrail_prob::Vector{Float64}
+    any_ne_violates_guardrail::Bool
+    all_ne_violate_guardrail::Bool
+    guardrail_optimal_welfare::Float64
+    guardrail_optimal_profile::Vector{Symbol}
+end
+
+function _total_welfare_array(g::NormalFormGame)
+    tot = copy(g.payoffs[1])
+    for p in 2:length(g.payoffs)
+        tot .+= g.payoffs[p]
+    end
+    return tot
+end
+
+function _profile_symbols(g::NormalFormGame, idx::CartesianIndex)
+    N = length(g.payoffs)
+    return Symbol[g.actions[p][idx[p]] for p in 1:N]
+end
+
+function _default_equilibria(g::NormalFormGame; tol::Real = 1.0e-9, pure_only::Bool = (length(g.payoffs) != 2))
+    if !pure_only && length(g.payoffs) == 2
+        return mixed_nash_support_enumeration(BimatrixGame(g); tol)
+    end
+    return pure_nash_equilibria(g; tol)
+end
+
+function _poa_pos_scalars(
+        tot::Array{Float64}, ws::Vector{Float64}, cost_game::Bool,
+        caller::Symbol
+    )
+    if cost_game
+        c_opt = minimum(tot)
+        c_opt > 0.0 ||
+            throw(ArgumentError("cost_game = true requires strictly positive optimal cost, got $c_opt"))
+        return (maximum(ws) / c_opt, minimum(ws) / c_opt, c_opt, maximum(ws), minimum(ws))
+    end
+    w_opt = maximum(tot)
+    w_opt > 0.0 ||
+        throw(ArgumentError("$caller requires strictly positive optimal social welfare, got $w_opt"))
+    w_min = minimum(ws)
+    w_max = maximum(ws)
+    poa = w_min <= 0.0 ? Inf : w_opt / w_min
+    pos = w_max <= 0.0 ? Inf : w_opt / w_max
+    return (poa, pos, w_opt, w_min, w_max)
+end
+
+function _build_anarchy_audit(
+        g::NormalFormGame, eqs::Vector{NashEquilibrium},
+        cost_game::Bool, guardrail_pred, tol::Float64, caller::Symbol
+    )
+    tot = _total_welfare_array(g)
+    ws = Float64[e.welfare for e in eqs]
+    poa, pos, opt_val, worst_ne, best_ne = _poa_pos_scalars(tot, ws, cost_game, caller)
+
+    dims = size(tot)
+    N = length(g.payoffs)
+    opt_idx = cost_game ? argmin(tot) : argmax(tot)
+    opt_profile = _profile_symbols(g, opt_idx)
+
+    # Evaluate guardrail predicate once per pure action profile
+    safe_mask = Array{Bool}(undef, dims)
+    g_opt_val = cost_game ? Inf : -Inf
+    g_opt_found = false
+    g_opt_idx = opt_idx
+    for idx in CartesianIndices(dims)
+        prof_tup = Tuple(_profile_symbols(g, idx))
+        ok = Bool(guardrail_pred(prof_tup))
+        safe_mask[idx] = ok
+        if ok
+            v = tot[idx]
+            if !g_opt_found || (cost_game ? v < g_opt_val : v > g_opt_val)
+                g_opt_val = v
+                g_opt_idx = idx
+                g_opt_found = true
+            end
+        end
+    end
+    opt_safe = safe_mask[opt_idx]
+    g_opt_welfare = g_opt_found ? g_opt_val : NaN
+    g_opt_profile = g_opt_found ? _profile_symbols(g, g_opt_idx) : Symbol[]
+
+    # Audit every Nash equilibrium (pure or mixed)
+    eq_safe = Vector{Bool}(undef, length(eqs))
+    eq_prob = Vector{Float64}(undef, length(eqs))
+    supp_tol = max(tol, 1.0e-12)
+    for (k, eq) in enumerate(eqs)
+        p_safe = 0.0
+        all_supp_safe = true
+        for idx in CartesianIndices(dims)
+            prob = 1.0
+            for p in 1:N
+                prob *= eq.strategies[p][idx[p]]
+                prob <= 0.0 && break
+            end
+            prob > supp_tol || continue
+            if safe_mask[idx]
+                p_safe += prob
+            else
+                all_supp_safe = false
+            end
+        end
+        eq_safe[k] = all_supp_safe
+        eq_prob[k] = clamp(p_safe, 0.0, 1.0)
+    end
+
+    return AnarchyAuditResult(
+        poa, pos, opt_val, opt_profile, worst_ne, best_ne, eqs,
+        opt_safe, eq_safe, eq_prob, any(!, eq_safe), all(!, eq_safe),
+        g_opt_welfare, g_opt_profile
+    )
+end
+
+"""
+    price_of_anarchy(g::BimatrixGame; equilibria = nothing, tol = 1e-9,
+                     cost_game = false, guardrail_pred = nothing)
+    price_of_anarchy(g::NormalFormGame; equilibria = nothing, tol = 1e-9,
+                     cost_game = false, pure_only = (length(g.payoffs) != 2),
+                     guardrail_pred = nothing)
+
+Compute the **Price of Anarchy** (Koutsoupias & Papadimitriou 1999; Roughgarden 2005) for a
+two-player [`BimatrixGame`](@ref) or an arbitrary `N`-player [`NormalFormGame`](@ref):
 
 - For welfare-maximisation games (`cost_game = false`, default):
   `W* / min_{σ ∈ NE} W(σ) ≥ 1`, where `W*` is [`optimal_social_welfare`](@ref) and the
-  denominator is the worst-case Nash equilibrium social welfare (requires strictly positive
-  `W*` and equilibrium welfare; returns `Inf` if `W* > 0` and worst equilibrium welfare
-  is `≤ 0`).
+  denominator is the worst-case Nash equilibrium social welfare (returns `Inf` if `W* > 0`
+  and worst equilibrium welfare is `≤ 0`).
 - For cost-minimisation games (`cost_game = true`): `max_{σ ∈ NE} C(σ) / C* ≥ 1`.
+- For `NormalFormGame` with `N ≥ 3` (or `pure_only = true`), enumerates pure Nash equilibria
+  via [`pure_nash_equilibria`](@ref) when `equilibria === nothing`; for `N = 2` with
+  `pure_only = false`, enumerates all pure and mixed equilibria via
+  [`mixed_nash_support_enumeration`](@ref).
+- When `guardrail_pred = nothing` (default), returns a `Float64`. When a predicate
+  `guardrail_pred(profile::Tuple{Vararg{Symbol}}) -> Bool` is supplied, audits whether the
+  social optimum and Nash equilibria violate ecological persistence guardrails and returns
+  an [`AnarchyAuditResult`](@ref).
 """
 function price_of_anarchy(
-        g::BimatrixGame;
+        g::NormalFormGame;
         equilibria::Union{Nothing, AbstractVector{NashEquilibrium}} = nothing,
-        tol::Real = 1.0e-9, cost_game::Bool = false
+        tol::Real = 1.0e-9, cost_game::Bool = false,
+        pure_only::Bool = (length(g.payoffs) != 2),
+        guardrail_pred = nothing
     )
-    eqs = equilibria === nothing ? mixed_nash_support_enumeration(g; tol) : equilibria
+    eqs_raw = equilibria === nothing ? _default_equilibria(g; tol, pure_only) : equilibria
+    eqs = NashEquilibrium[e for e in eqs_raw]
     isempty(eqs) &&
         throw(
         EquilibriumError(
@@ -758,35 +933,50 @@ function price_of_anarchy(
             solver = :price_of_anarchy
         )
     )
-    ws = Float64[e.welfare for e in eqs]
-    if cost_game
-        c_opt = minimum(g.A .+ g.B)
-        c_opt > 0.0 ||
-            throw(ArgumentError("cost_game = true requires strictly positive optimal cost, got $c_opt"))
-        return maximum(ws) / c_opt
+    if guardrail_pred !== nothing
+        return _build_anarchy_audit(g, eqs, cost_game, guardrail_pred, Float64(tol), :price_of_anarchy)
     end
-    w_opt = optimal_social_welfare(g)
-    w_opt > 0.0 ||
-        throw(ArgumentError("price_of_anarchy requires strictly positive optimal social welfare, got $w_opt"))
-    w_min = minimum(ws)
-    w_min <= 0.0 && return Inf
-    return w_opt / w_min
+    tot = _total_welfare_array(g)
+    ws = Float64[e.welfare for e in eqs]
+    poa, _, _, _, _ = _poa_pos_scalars(tot, ws, cost_game, :price_of_anarchy)
+    return poa
+end
+
+function price_of_anarchy(
+        g::BimatrixGame;
+        equilibria::Union{Nothing, AbstractVector{NashEquilibrium}} = nothing,
+        tol::Real = 1.0e-9, cost_game::Bool = false,
+        guardrail_pred = nothing
+    )
+    return price_of_anarchy(
+        NormalFormGame(g); equilibria, tol, cost_game,
+        pure_only = false, guardrail_pred
+    )
 end
 
 """
     price_of_stability(g::BimatrixGame; equilibria = nothing, tol = 1e-9,
-                       cost_game = false) -> Float64
+                       cost_game = false, guardrail_pred = nothing)
+    price_of_stability(g::NormalFormGame; equilibria = nothing, tol = 1e-9,
+                       cost_game = false, pure_only = (length(g.payoffs) != 2),
+                       guardrail_pred = nothing)
 
-Compute the **Price of Stability**: `W* / max_{σ ∈ NE} W(σ) ≥ 1` (for welfare games) or
-`min_{σ ∈ NE} C(σ) / C* ≥ 1` (for `cost_game = true`), comparing the socially optimal
-outcome to the best Nash equilibrium. Always satisfies `1 ≤ PoS ≤ PoA`.
+Compute the **Price of Stability** for a [`BimatrixGame`](@ref) or arbitrary `N`-player
+[`NormalFormGame`](@ref): `W* / max_{σ ∈ NE} W(σ) ≥ 1` (for welfare games) or
+`min_{σ ∈ NE} C(σ) / C* ≥ 1` (for `cost_game = true`). Always satisfies `1 ≤ PoS ≤ PoA`.
+
+When `guardrail_pred` is supplied, returns an [`AnarchyAuditResult`](@ref) containing both
+`pos` and `poa` together with ecological guardrail violation diagnostics.
 """
 function price_of_stability(
-        g::BimatrixGame;
+        g::NormalFormGame;
         equilibria::Union{Nothing, AbstractVector{NashEquilibrium}} = nothing,
-        tol::Real = 1.0e-9, cost_game::Bool = false
+        tol::Real = 1.0e-9, cost_game::Bool = false,
+        pure_only::Bool = (length(g.payoffs) != 2),
+        guardrail_pred = nothing
     )
-    eqs = equilibria === nothing ? mixed_nash_support_enumeration(g; tol) : equilibria
+    eqs_raw = equilibria === nothing ? _default_equilibria(g; tol, pure_only) : equilibria
+    eqs = NashEquilibrium[e for e in eqs_raw]
     isempty(eqs) &&
         throw(
         EquilibriumError(
@@ -794,19 +984,25 @@ function price_of_stability(
             solver = :price_of_stability
         )
     )
-    ws = Float64[e.welfare for e in eqs]
-    if cost_game
-        c_opt = minimum(g.A .+ g.B)
-        c_opt > 0.0 ||
-            throw(ArgumentError("cost_game = true requires strictly positive optimal cost, got $c_opt"))
-        return minimum(ws) / c_opt
+    if guardrail_pred !== nothing
+        return _build_anarchy_audit(g, eqs, cost_game, guardrail_pred, Float64(tol), :price_of_stability)
     end
-    w_opt = optimal_social_welfare(g)
-    w_opt > 0.0 ||
-        throw(ArgumentError("price_of_stability requires strictly positive optimal social welfare, got $w_opt"))
-    w_max = maximum(ws)
-    w_max <= 0.0 && return Inf
-    return w_opt / w_max
+    tot = _total_welfare_array(g)
+    ws = Float64[e.welfare for e in eqs]
+    _, pos, _, _, _ = _poa_pos_scalars(tot, ws, cost_game, :price_of_stability)
+    return pos
+end
+
+function price_of_stability(
+        g::BimatrixGame;
+        equilibria::Union{Nothing, AbstractVector{NashEquilibrium}} = nothing,
+        tol::Real = 1.0e-9, cost_game::Bool = false,
+        guardrail_pred = nothing
+    )
+    return price_of_stability(
+        NormalFormGame(g); equilibria, tol, cost_game,
+        pure_only = false, guardrail_pred
+    )
 end
 
 # ------------------------------------------------------------------------------
@@ -1054,4 +1250,374 @@ function find_ess(A::AbstractMatrix{<:Real}; tol::Real = 1.0e-9)
         end
     end
     return out
+end
+
+# ------------------------------------------------------------------------------
+# Simulator Adapters & Minimum Pigouvian Transfers
+# ------------------------------------------------------------------------------
+
+function _derive_action_symbols(acts::Vector{Any}, p::Int, action_labels)
+    if action_labels !== nothing
+        return _check_unique_symbols(action_labels[p], "a$(p)", length(acts), "action_labels[$p]")
+    end
+    all_sym_or_str = true
+    for a in acts
+        if !(a isa Union{Symbol, AbstractString})
+            all_sym_or_str = false
+            break
+        end
+    end
+    if all_sym_or_str
+        syms = Symbol[Symbol(a) for a in acts]
+        allunique(syms) && return syms
+    end
+    return Symbol[Symbol("a$(p)_", i) for i in eachindex(acts)]
+end
+
+"""
+    normal_form_from_simulator(sim_fn, action_sets; players = nothing,
+                               action_labels = nothing,
+                               payoff_fn = nothing) -> NormalFormGame
+
+Construct an `N`-player [`NormalFormGame`](@ref) by evaluating an ecological or spatial-ODE
+simulator `sim_fn(a_1, ..., a_N)` over every joint pure-action profile in the Cartesian
+product of `action_sets`.
+
+- `sim_fn`: callable taking `N` positional action arguments `(a_1, ..., a_N)` and returning
+  either an `N`-element vector/tuple of real player payoffs (when `payoff_fn === nothing`)
+  or an arbitrary simulation state passed to `payoff_fn`.
+- `action_sets`: length-`N` vector or tuple of non-empty finite action collections (one per
+  player). Elements may be `Symbol`s, strings, numbers, or arbitrary action structs.
+- `players`: optional length-`N` collection of unique player labels.
+- `action_labels`: optional length-`N` collection of unique action-label collections (by
+  default derived from `action_sets` when elements are unique `Symbol`/string values, else
+  `:a1_1, :a1_2, ...`).
+- `payoff_fn`: optional post-processor `sim_output -> payoffs` returning a length-`N`
+  vector or tuple of finite real payoffs.
+"""
+function normal_form_from_simulator(
+        sim_fn, action_sets::Union{AbstractVector, Tuple};
+        players = nothing, action_labels = nothing, payoff_fn = nothing
+    )
+    N = length(action_sets)
+    N >= 1 || throw(ArgumentError("action_sets must contain at least one player"))
+    if action_labels !== nothing
+        length(action_labels) == N ||
+            throw(ArgumentError("action_labels must have length $N, got $(length(action_labels))"))
+    end
+    acts = Vector{Vector{Any}}(undef, N)
+    act_syms = Vector{Vector{Symbol}}(undef, N)
+    dims_vec = Vector{Int}(undef, N)
+    for p in 1:N
+        col = collect(Any, action_sets[p])
+        isempty(col) &&
+            throw(ArgumentError("action_sets[$p] must be non-empty"))
+        acts[p] = col
+        dims_vec[p] = length(col)
+        act_syms[p] = _derive_action_symbols(col, p, action_labels)
+    end
+    dims = Tuple(dims_vec)
+    payoffs = Array{Float64}[Array{Float64}(undef, dims...) for _ in 1:N]
+    chosen = Vector{Any}(undef, N)
+    for idx in CartesianIndices(dims)
+        for p in 1:N
+            chosen[p] = acts[p][idx[p]]
+        end
+        raw = sim_fn(chosen...)
+        vals = payoff_fn === nothing ? raw : payoff_fn(raw)
+        length(vals) == N ||
+            throw(ArgumentError("simulator returned $(length(vals)) payoffs for $N players at profile $chosen"))
+        for p in 1:N
+            v = Float64(vals[p])
+            isfinite(v) ||
+                throw(ArgumentError("simulator returned non-finite payoff $v for player $p at profile $chosen"))
+            payoffs[p][idx] = v
+        end
+    end
+    return NormalFormGame(payoffs; actions = act_syms, players)
+end
+
+"""
+    PigouvianTransferResult
+
+Immutable summary returned by [`minimum_pigouvian_transfer`](@ref). Fields:
+
+- `target_profile`: action `Symbol`s of the stabilised target profile `a*`.
+- `target_indices`: 1-based action indices of `a*`.
+- `per_player_transfer`: vector `τ` where `τ[p] = max(0, max_{a_p} u_p(a_p, a*_{-p}) - u_p(a*))`
+  is the minimum per-player Pigouvian compliance subsidy (or defection tax) making `a*` a
+  Nash equilibrium.
+- `max_transfer`: `maximum(per_player_transfer)` (the scalar `τ_min` in symmetric games).
+- `total_transfer`: `sum(per_player_transfer)`, total external Pigouvian subsidy required
+  under `mechanism = :subsidy`.
+- `target_payoffs`: baseline player payoffs `[u_p(a*)]`.
+- `target_welfare`: utilitarian social welfare `sum(target_payoffs)`.
+- `deviation_payoffs`: best unilateral deviation payoffs `[max_{a_p} u_p(a_p, a*_{-p})]`.
+- `best_deviations`: action `Symbol` of each player's most profitable unilateral deviation.
+- `threat_payoffs`: disagreement / status-quo benchmark payoffs `d_p` used for individual
+  rationality verification.
+- `cooperative_surplus`: `target_welfare - sum(threat_payoffs)`.
+- `is_already_ne`: `true` if `a*` is already a Nash equilibrium (`τ_p ≤ tol` for all `p`).
+- `individually_rational_unassisted`: `true` if `target_payoffs[p] ≥ threat_payoffs[p] - tol`
+  for every player without side payments.
+- `individually_rational`: `true` if every player's on-path payoff under the selected
+  `mechanism` is at least `threat_payoffs[p] - tol`.
+- `budget_balanced_ir_feasible`: `true` if `cooperative_surplus ≥ -tol`, meaning a
+  zero-sum (`∑ s_p = 0`) side-payment vector exists making every player weakly better off
+  than `threat_payoffs`.
+- `budget_balanced_transfers`: zero-sum equal-surplus redistribution vector `s`
+  (`sum(s) ≈ 0`) achieving `target_payoffs[p] + s[p] ≥ threat_payoffs[p]` whenever
+  `budget_balanced_ir_feasible` holds (zeros otherwise).
+- `surplus_exceeds_transfer`: `true` if `cooperative_surplus ≥ total_transfer - tol`.
+- `is_ex_post_budget_balanced`: `true` when net on-path transfer is zero (`mechanism == :tax`
+  or `is_already_ne`).
+- `mechanism`: `:subsidy` or `:tax`.
+- `implemented_game`: the modified [`NormalFormGame`](@ref) incorporating the Pigouvian
+  transfers, in which `target_profile` is a verified Nash equilibrium.
+"""
+struct PigouvianTransferResult
+    target_profile::Vector{Symbol}
+    target_indices::Vector{Int}
+    per_player_transfer::Vector{Float64}
+    max_transfer::Float64
+    total_transfer::Float64
+    target_payoffs::Vector{Float64}
+    target_welfare::Float64
+    deviation_payoffs::Vector{Float64}
+    best_deviations::Vector{Symbol}
+    threat_payoffs::Vector{Float64}
+    cooperative_surplus::Float64
+    is_already_ne::Bool
+    individually_rational_unassisted::Bool
+    individually_rational::Bool
+    budget_balanced_ir_feasible::Bool
+    budget_balanced_transfers::Vector{Float64}
+    surplus_exceeds_transfer::Bool
+    is_ex_post_budget_balanced::Bool
+    mechanism::Symbol
+    implemented_game::NormalFormGame
+end
+
+function _resolve_target_indices(g::NormalFormGame, target, guardrail_pred)
+    N = length(g.payoffs)
+    dims = size(g.payoffs[1])
+    if target === nothing
+        tot = _total_welfare_array(g)
+        if guardrail_pred === nothing
+            return collect(Tuple(argmax(tot)))
+        end
+        best_val = -Inf
+        best_idx = nothing
+        for idx in CartesianIndices(dims)
+            Bool(guardrail_pred(Tuple(_profile_symbols(g, idx)))) || continue
+            v = tot[idx]
+            if best_idx === nothing || v > best_val
+                best_val = v
+                best_idx = idx
+            end
+        end
+        best_idx === nothing &&
+            throw(ArgumentError("no pure action profile satisfies guardrail_pred"))
+        return collect(Tuple(best_idx))
+    end
+    length(target) == N ||
+        throw(ArgumentError("target profile must have length $N, got $(length(target))"))
+    indices = Vector{Int}(undef, N)
+    for p in 1:N
+        item = target[p]
+        if item isa Integer
+            ai = Int(item)
+            (1 <= ai <= dims[p]) ||
+                throw(ArgumentError("target action index $ai for player $p out of range 1:$(dims[p])"))
+            indices[p] = ai
+        elseif item isa Union{Symbol, AbstractString}
+            sym = Symbol(item)
+            pos = findfirst(==(sym), g.actions[p])
+            pos === nothing &&
+                throw(ArgumentError("unknown action :$sym for player $(g.players[p]); available $(g.actions[p])"))
+            indices[p] = pos
+        else
+            throw(ArgumentError("unsupported target action element of type $(typeof(item))"))
+        end
+    end
+    if guardrail_pred !== nothing
+        prof_tup = Tuple(Symbol[g.actions[p][indices[p]] for p in 1:N])
+        Bool(guardrail_pred(prof_tup)) ||
+            throw(ArgumentError("supplied target profile $prof_tup violates guardrail_pred"))
+    end
+    return indices
+end
+
+function _individual_maximin_payoffs(g::NormalFormGame)
+    N = length(g.payoffs)
+    dims = size(g.payoffs[1])
+    out = Vector{Float64}(undef, N)
+    for p in 1:N
+        U = g.payoffs[p]
+        best_sec = -Inf
+        for a_p in 1:dims[p]
+            worst_opp = Inf
+            for idx in CartesianIndices(dims)
+                idx[p] == a_p || continue
+                v = U[idx]
+                if v < worst_opp
+                    worst_opp = v
+                end
+            end
+            if worst_opp > best_sec
+                best_sec = worst_opp
+            end
+        end
+        out[p] = best_sec
+    end
+    return out
+end
+
+function _default_threat_payoffs(
+        g::NormalFormGame, equilibria, tol::Float64
+    )
+    eqs = equilibria === nothing ? _default_equilibria(g; tol) :
+        NashEquilibrium[e for e in equilibria]
+    if !isempty(eqs)
+        worst_k = argmin(Float64[e.welfare for e in eqs])
+        return copy(eqs[worst_k].payoffs)
+    end
+    return _individual_maximin_payoffs(g)
+end
+
+"""
+    minimum_pigouvian_transfer(g::NormalFormGame, target = nothing;
+                               guardrail_pred = nothing, threat_payoffs = nothing,
+                               equilibria = nothing, mechanism = :subsidy,
+                               tol = 1e-9) -> PigouvianTransferResult
+    minimum_pigouvian_transfer(g::BimatrixGame, target = nothing; kwargs...) -> PigouvianTransferResult
+
+Compute the minimum per-player Pigouvian compliance subsidy or defection tax `τ_min`
+required to make `target` (defaulting to the socially optimal pure profile, or the highest-
+welfare profile satisfying `guardrail_pred` when supplied) a Nash equilibrium of `g`.
+
+For each player `p`, the minimum incentive wedge eliminating unilateral defection from
+`a*` is:
+
+```math
+\\tau_p = \\max\\!\\left(0,\\; \\max_{a_p} u_p(a_p, a^*_{-p}) - u_p(a^*)\\right).
+```
+
+Also checks individual rationality against `threat_payoffs` (defaulting to the worst Nash
+equilibrium payoffs, or individual pure maximin security payoffs if no equilibrium is found),
+budget-balanced zero-sum surplus redistribution feasibility, and returns the modified
+[`NormalFormGame`](@ref) under `mechanism = :subsidy` (compliance bonus `+τ_p` on `a*_p`) or
+`mechanism = :tax` (defection penalty `-τ_p` off `a*_p`, zero net payment on-path).
+"""
+function minimum_pigouvian_transfer(
+        g::NormalFormGame, target = nothing;
+        guardrail_pred = nothing,
+        threat_payoffs::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        equilibria::Union{Nothing, AbstractVector{NashEquilibrium}} = nothing,
+        mechanism::Symbol = :subsidy,
+        tol::Real = 1.0e-9
+    )
+    (mechanism === :subsidy || mechanism === :tax) ||
+        throw(ArgumentError("mechanism must be :subsidy or :tax, got :$mechanism"))
+    tol >= 0 || throw(ArgumentError("tol must be nonnegative, got $tol"))
+    tf = Float64(tol)
+    N = length(g.payoffs)
+    dims = size(g.payoffs[1])
+    t_idx = _resolve_target_indices(g, target, guardrail_pred)
+    t_ci = CartesianIndex(Tuple(t_idx))
+    t_syms = Symbol[g.actions[p][t_idx[p]] for p in 1:N]
+
+    t_payoffs = Vector{Float64}(undef, N)
+    dev_payoffs = Vector{Float64}(undef, N)
+    best_devs = Vector{Symbol}(undef, N)
+    tau = Vector{Float64}(undef, N)
+    coords = copy(t_idx)
+
+    for p in 1:N
+        U = g.payoffs[p]
+        u_star = U[t_ci]
+        t_payoffs[p] = u_star
+        best_v = u_star
+        best_a = t_idx[p]
+        for a_alt in 1:dims[p]
+            coords[p] = a_alt
+            v = U[coords...]
+            if v > best_v
+                best_v = v
+                best_a = a_alt
+            end
+        end
+        coords[p] = t_idx[p]
+        dev_payoffs[p] = best_v
+        best_devs[p] = g.actions[p][best_a]
+        tau[p] = max(0.0, best_v - u_star)
+    end
+
+    threat = if threat_payoffs === nothing
+        _default_threat_payoffs(g, equilibria, tf)
+    else
+        length(threat_payoffs) == N ||
+            throw(ArgumentError("threat_payoffs must have length $N, got $(length(threat_payoffs))"))
+        th = Float64.(threat_payoffs)
+        all(isfinite, th) || throw(ArgumentError("threat_payoffs must be finite"))
+        th
+    end
+
+    t_welfare = sum(t_payoffs)
+    max_tau = maximum(tau)
+    tot_tau = sum(tau)
+    surplus = t_welfare - sum(threat)
+    already_ne = all(v -> v <= tf, tau)
+    ir_unassisted = all(p -> t_payoffs[p] >= threat[p] - tf, 1:N)
+    ir_mech = if mechanism === :subsidy
+        all(p -> t_payoffs[p] + tau[p] >= threat[p] - tf, 1:N)
+    else
+        ir_unassisted
+    end
+    bb_feasible = surplus >= -tf
+    bb_transfers = if bb_feasible
+        Float64[threat[p] - t_payoffs[p] + surplus / N for p in 1:N]
+    else
+        zeros(Float64, N)
+    end
+    surplus_covers = surplus >= tot_tau - tf
+    ex_post_bb = (mechanism === :tax) || already_ne
+
+    mod_payoffs = Array{Float64}[copy(U) for U in g.payoffs]
+    for p in 1:N
+        tp = tau[p]
+        tp == 0.0 && continue
+        U_mod = mod_payoffs[p]
+        if mechanism === :subsidy
+            for idx in CartesianIndices(dims)
+                if idx[p] == t_idx[p]
+                    U_mod[idx] += tp
+                end
+            end
+        else
+            for idx in CartesianIndices(dims)
+                if idx[p] != t_idx[p]
+                    U_mod[idx] -= tp
+                end
+            end
+        end
+    end
+    impl_game = NormalFormGame(
+        mod_payoffs;
+        actions = [copy(a) for a in g.actions],
+        players = copy(g.players)
+    )
+
+    return PigouvianTransferResult(
+        t_syms, t_idx, tau, max_tau, tot_tau, t_payoffs, t_welfare,
+        dev_payoffs, best_devs, threat, surplus, already_ne,
+        ir_unassisted, ir_mech, bb_feasible, bb_transfers,
+        surplus_covers, ex_post_bb, mechanism, impl_game
+    )
+end
+
+function minimum_pigouvian_transfer(
+        g::BimatrixGame, target = nothing; kwargs...
+    )
+    return minimum_pigouvian_transfer(NormalFormGame(g), target; kwargs...)
 end

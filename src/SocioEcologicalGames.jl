@@ -69,9 +69,11 @@ export with_parameters, apply_action, simulate, outcome, parameter_draws, draw_w
 
 # Non-cooperative normal-form & evolutionary games
 export BimatrixGame, NormalFormGame, NashEquilibrium, ReplicatorSimulation,
+    AnarchyAuditResult, PigouvianTransferResult,
     expected_payoffs, best_responses, is_nash_equilibrium, pure_nash_equilibria,
     mixed_nash_support_enumeration, lemke_howson, social_welfare,
     optimal_social_welfare, price_of_anarchy, price_of_stability,
+    normal_form_from_simulator, minimum_pigouvian_transfer,
     replicator_rhs, simulate_replicator, is_ess, find_ess
 
 # Stackelberg leader–follower & conservation enforcement games
@@ -87,7 +89,8 @@ export GreatFishWarModel, FishWarEquilibrium, FishWarSimulation, DiscreteMarkovG
 
 # Cooperative games & conservation cost-sharing
 export CooperativeGame, CoreResult, NashBargainingSolution, coalition_ordering,
-    coalition_value, characteristic_vector, cost_savings_game, shapley_value,
+    coalition_value, characteristic_vector, cost_savings_game,
+    cooperative_game_from_simulator, shapley_value,
     banzhaf_index, is_superadditive, is_convex_game, core_membership, in_core,
     solve_core_allocation, nucleolus, nash_bargaining
 

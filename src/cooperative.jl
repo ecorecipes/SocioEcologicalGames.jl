@@ -1013,3 +1013,166 @@ function nash_bargaining(
     prod_val = exp(w[1] * log(gains[1]) + w[2] * log(gains[2]))
     return NashBargainingSolution(sol, d, w, prod_val, gains, pnames)
 end
+
+# ------------------------------------------------------------------------------
+# Simulator → TU CooperativeGame Adapters
+# ------------------------------------------------------------------------------
+
+function _coalition_minimax_worth(g::NormalFormGame, members::Vector{Int})
+    N = length(g.payoffs)
+    dims = size(g.payoffs[1])
+    length(members) == N && return optimal_social_welfare(g)
+    W_S = copy(g.payoffs[members[1]])
+    for k in 2:length(members)
+        W_S .+= g.payoffs[members[k]]
+    end
+    comp = Int[p for p in 1:N if !(p in members)]
+    dims_S = Tuple(Int[dims[p] for p in members])
+    dims_C = Tuple(Int[dims[p] for p in comp])
+    coords = ones(Int, N)
+    best_S = -Inf
+    for idx_S in CartesianIndices(dims_S)
+        for (k, p) in enumerate(members)
+            coords[p] = idx_S[k]
+        end
+        worst_C = Inf
+        for idx_C in CartesianIndices(dims_C)
+            for (k, p) in enumerate(comp)
+                coords[p] = idx_C[k]
+            end
+            v = W_S[coords...]
+            if v < worst_C
+                worst_C = v
+            end
+        end
+        if worst_C > best_S
+            best_S = worst_C
+        end
+    end
+    return best_S
+end
+
+"""
+    cooperative_game_from_simulator(coalition_fn, n_players::Integer;
+                                    player_names = nothing,
+                                    value_fn = nothing) -> CooperativeGame
+    cooperative_game_from_simulator(sim_fn, action_sets::Union{AbstractVector, Tuple};
+                                    players = nothing, action_labels = nothing,
+                                    payoff_fn = nothing, threat = :minimax,
+                                    equilibria = nothing, tol = 1e-9) -> CooperativeGame
+    cooperative_game_from_simulator(g::NormalFormGame; threat = :minimax,
+                                    equilibria = nothing, tol = 1e-9) -> CooperativeGame
+    cooperative_game_from_simulator(g::BimatrixGame; threat = :minimax,
+                                    equilibria = nothing, tol = 1e-9) -> CooperativeGame
+
+Construct a transferable-utility [`CooperativeGame`](@ref) directly from an ecological or
+spatial-ODE simulator:
+
+1. **Direct coalition evaluator** `(coalition_fn, n_players)`: evaluates `coalition_fn(S)`
+   for every non-empty coalition `S::Vector{Int} ⊆ 1:n_players` (1-based sorted indices).
+   When `value_fn !== nothing`, applies `value_fn(coalition_fn(S))` to extract the scalar
+   total coalition worth `v(S)`.
+2. **Action-profile simulator** `(sim_fn, action_sets)`: builds the underlying `N`-player
+   [`NormalFormGame`](@ref) via [`normal_form_from_simulator`](@ref) and induces the
+   coalition characteristic function `v(S)` with grand-coalition worth
+   `v(N) = optimal_social_welfare(g)` and proper-coalition worth selected by `threat`:
+   - `:minimax` (default, von Neumann–Morgenstern pure α-characteristic function):
+     `v(S) = max_{a_S} min_{a_{-S}} ∑_{p ∈ S} u_p(a_S, a_{-S})`.
+   - `:nash_min`: `min_{e ∈ NE} ∑_{p ∈ S} e.payoffs[p]` (conservative Nash threat point).
+   - `:nash_max`: `max_{e ∈ NE} ∑_{p ∈ S} e.payoffs[p]` (optimistic Nash threat point).
+   - `:maximin_individual`: `∑_{p ∈ S} max_{a_p} min_{a_{-p}} u_p(a_p, a_{-p})`.
+3. **Normal-form / bimatrix game** `(g)`: converts an existing [`NormalFormGame`](@ref) or
+   [`BimatrixGame`](@ref) directly using the same `threat` convention.
+"""
+function cooperative_game_from_simulator(
+        coalition_fn, n_players::Integer;
+        player_names = nothing, value_fn = nothing
+    )
+    (1 <= n_players <= 16) ||
+        throw(ArgumentError("CooperativeGame supports 1 <= n_players <= 16, got $n_players"))
+    ni = Int(n_players)
+    expected = (1 << ni) - 1
+    vals = Vector{Float64}(undef, expected)
+    for mask in 1:expected
+        members = _mask_to_members(mask, ni)
+        raw = coalition_fn(members)
+        v_raw = value_fn === nothing ? raw : value_fn(raw)
+        v = Float64(v_raw)
+        isfinite(v) ||
+            throw(ArgumentError("simulator returned non-finite coalition worth $v for coalition $members"))
+        vals[mask] = v
+    end
+    return CooperativeGame(ni, vals; player_names, ordering = :bitmask)
+end
+
+function cooperative_game_from_simulator(
+        g::NormalFormGame;
+        threat::Symbol = :minimax,
+        equilibria::Union{Nothing, AbstractVector{NashEquilibrium}} = nothing,
+        tol::Real = 1.0e-9
+    )
+    N = length(g.payoffs)
+    (1 <= N <= 16) ||
+        throw(ArgumentError("CooperativeGame supports 1 <= N <= 16 players, got $N"))
+    threat in (:minimax, :nash_min, :nash_max, :maximin_individual) ||
+        throw(ArgumentError("threat must be :minimax, :nash_min, :nash_max, or :maximin_individual, got :$threat"))
+    expected = (1 << N) - 1
+    vals = Vector{Float64}(undef, expected)
+    w_grand = optimal_social_welfare(g)
+
+    eqs = if threat === :nash_min || threat === :nash_max
+        es = equilibria === nothing ? _default_equilibria(g; tol) :
+            NashEquilibrium[e for e in equilibria]
+        isempty(es) &&
+            throw(
+            EquilibriumError(
+                "no Nash equilibria supplied or found for threat = :$threat";
+                solver = :cooperative_game_from_simulator
+            )
+        )
+        es
+    else
+        NashEquilibrium[]
+    end
+    indiv_sec = threat === :maximin_individual ? _individual_maximin_payoffs(g) : Float64[]
+
+    for mask in 1:expected
+        if mask == expected
+            vals[mask] = w_grand
+            continue
+        end
+        members = _mask_to_members(mask, N)
+        if threat === :minimax
+            vals[mask] = _coalition_minimax_worth(g, members)
+        elseif threat === :nash_min
+            vals[mask] = minimum(sum(e.payoffs[p] for p in members) for e in eqs)
+        elseif threat === :nash_max
+            vals[mask] = maximum(sum(e.payoffs[p] for p in members) for e in eqs)
+        else
+            vals[mask] = sum(indiv_sec[p] for p in members)
+        end
+    end
+    return CooperativeGame(N, vals; player_names = copy(g.players), ordering = :bitmask)
+end
+
+function cooperative_game_from_simulator(
+        g::BimatrixGame;
+        threat::Symbol = :minimax,
+        equilibria::Union{Nothing, AbstractVector{NashEquilibrium}} = nothing,
+        tol::Real = 1.0e-9
+    )
+    return cooperative_game_from_simulator(NormalFormGame(g); threat, equilibria, tol)
+end
+
+function cooperative_game_from_simulator(
+        sim_fn, action_sets::Union{AbstractVector, Tuple};
+        players = nothing, action_labels = nothing, payoff_fn = nothing,
+        threat::Symbol = :minimax,
+        equilibria::Union{Nothing, AbstractVector{NashEquilibrium}} = nothing,
+        tol::Real = 1.0e-9
+    )
+    g = normal_form_from_simulator(
+        sim_fn, action_sets; players, action_labels, payoff_fn
+    )
+    return cooperative_game_from_simulator(g; threat, equilibria, tol)
+end

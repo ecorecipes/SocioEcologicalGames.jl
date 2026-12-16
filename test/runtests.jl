@@ -18,6 +18,7 @@ using Tables
     using ResilienceCore: ResilienceCore
 
     include("test_normal_form.jl")
+    include("test_p2_gaps.jl")
     include("test_stackelberg.jl")
     include("test_dynamic_games.jl")
     include("test_cooperative.jl")
